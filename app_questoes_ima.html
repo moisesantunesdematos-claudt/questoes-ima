@@ -1,0 +1,1430 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f6b52">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<title>Questões IMA</title>
+<style>
+/* =========================================================
+   ESTILOS — tema claro/escuro por variáveis; fonte ajustável
+   ========================================================= */
+:root{
+  --fs:17px;
+  --bg:#f5f6f2; --card:#ffffff; --tx:#1c2420; --mut:#66716b; --bd:#dde2db;
+  --pri:#1f6b52; --pri-tx:#ffffff; --pri2:#e2efe8;
+  --ok:#1b7f45; --okbg:#ddf3e4; --err:#b93a2c; --errbg:#fbe3df;
+  --warn:#8a5a00; --warnbg:#fff1cc; --sh:0 1px 3px rgba(0,0,0,.07);
+}
+[data-theme=dark]{
+  --bg:#111513; --card:#1a201d; --tx:#e3e9e5; --mut:#9aa59e; --bd:#2c3530;
+  --pri:#4dbb8f; --pri-tx:#0d1b15; --pri2:#1b3529;
+  --ok:#5ccf8a; --okbg:#173623; --err:#ff8a7a; --errbg:#3d1d18;
+  --warn:#f3c25a; --warnbg:#3a2e12; --sh:none;
+}
+*{box-sizing:border-box}
+html{font-size:var(--fs)}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;line-height:1.5;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--bd);background:var(--card);border-radius:10px;padding:.5rem .85rem;min-height:44px}
+button:active{transform:scale(.98)}
+button.pri{background:var(--pri);color:var(--pri-tx);border-color:var(--pri);font-weight:600}
+button.ghost{background:transparent}
+button.danger{color:var(--err);border-color:var(--err)}
+button:disabled{opacity:.45;cursor:default}
+input[type=checkbox],input[type=radio]{width:1.2rem;height:1.2rem;accent-color:var(--pri);vertical-align:-.2rem}
+input[type=number],input[type=text],select,textarea{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:.55rem .7rem;min-height:44px}
+textarea{width:100%;min-height:8rem;resize:vertical}
+a{color:var(--pri)}
+small,.mut{color:var(--mut)}
+h1,h2,h3{line-height:1.25;margin:.2rem 0 .6rem}
+h2{font-size:1.25rem} h3{font-size:1.05rem}
+
+/* Barra superior */
+#top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:.4rem;padding:.4rem .6rem;padding-top:max(.4rem,env(safe-area-inset-top));background:var(--card);border-bottom:1px solid var(--bd)}
+#top .tt{flex:1;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#top button{min-width:44px;padding:.35rem .6rem}
+#timer{display:none;align-items:center;gap:.3rem;font-variant-numeric:tabular-nums;font-weight:600}
+#timer.on{display:flex}
+#timer.paused .tv{color:var(--warn)}
+
+main{max-width:1180px;margin:0 auto;padding:1rem;padding-bottom:5rem}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:1rem;margin-bottom:1rem;box-shadow:var(--sh)}
+.row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+.spread{display:flex;justify-content:space-between;gap:.5rem;align-items:center;flex-wrap:wrap}
+.tag{display:inline-block;font-size:.72rem;padding:.05rem .45rem;border-radius:99px;border:1px solid var(--bd);color:var(--mut);vertical-align:middle;margin-left:.25rem;white-space:nowrap}
+.tag.extra{border-color:var(--warn);color:var(--warn)}
+.tag.misto{border-color:var(--pri);color:var(--pri)}
+.banner{border-radius:12px;padding:.7rem .9rem;margin-bottom:1rem}
+.banner.warn{background:var(--warnbg);color:var(--warn);font-weight:600}
+.banner.info{background:var(--pri2)}
+
+/* Início */
+.count{display:flex;align-items:baseline;gap:.6rem;flex-wrap:wrap}
+.count b{font-size:2.2rem;color:var(--pri)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.6rem}
+.tile{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:.1rem;text-align:left;min-height:76px;font-weight:600}
+.tile small{font-weight:400}
+.mats{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:1rem}
+@media (max-width:900px){.mats{grid-template-columns:1fr}}
+details.mat{background:var(--card);border:1px solid var(--bd);border-radius:14px;box-shadow:var(--sh)}
+details.mat>summary{list-style:none;padding:.85rem 1rem;cursor:pointer}
+details.mat>summary::-webkit-details-marker{display:none}
+details.mat[open]>summary{border-bottom:1px solid var(--bd)}
+.ms{display:flex;justify-content:space-between;gap:.6rem;align-items:center}
+.ms .nm{font-weight:650}
+.stat{font-size:.82rem;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
+.arow{display:flex;justify-content:space-between;gap:.6rem;padding:.6rem 1rem;border-bottom:1px solid var(--bd);cursor:pointer}
+.arow:last-child{border-bottom:0}
+.arow .stat{text-align:right}
+.bar{height:6px;border-radius:9px;background:var(--bd);overflow:hidden;margin-top:.3rem}
+.bar i{display:block;height:100%;background:var(--pri)}
+
+/* Listas de cadernos */
+.cad{display:flex;justify-content:space-between;gap:.8rem;align-items:center;flex-wrap:wrap}
+.cad .nm{font-weight:650}
+
+/* Questão */
+.qwrap{max-width:900px;margin:0 auto}
+.qmeta{font-size:.88rem;color:var(--mut)}
+.qmeta b{color:var(--tx)}
+.qid{font-size:.75rem;color:var(--mut);opacity:.8;font-family:ui-monospace,monospace}
+.qtools{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;margin:.6rem 0}
+.qtools .sp{flex:1}
+.star{font-size:1.25rem;line-height:1}
+.star.on{color:#e0a800;border-color:#e0a800}
+.pen.on{background:var(--pri);color:var(--pri-tx);border-color:var(--pri)}
+#penbar{display:flex;gap:.35rem;flex-wrap:wrap;align-items:center;padding:.45rem;border:1px dashed var(--pri);border-radius:12px;margin-bottom:.6rem;position:sticky;top:3.3rem;z-index:15;background:var(--card)}
+#penbar[hidden]{display:none}
+#penbar button{min-width:44px;padding:.3rem .55rem}
+#penbar button.sel{outline:3px solid var(--pri);outline-offset:1px}
+.sw{display:inline-block;width:1.1rem;height:1.1rem;border-radius:50%;vertical-align:-.2rem;border:1px solid rgba(0,0,0,.25)}
+.alerta{background:var(--warnbg);color:var(--warn);border-left:5px solid var(--warn);padding:.6rem .8rem;border-radius:8px;margin-bottom:.6rem;font-weight:600}
+.desat{font-size:.82rem;color:var(--mut);margin-bottom:.4rem}
+.hist{font-size:.85rem;color:var(--mut);margin-bottom:.5rem}
+.hist.hoje{color:var(--warn);font-weight:600;background:var(--warnbg);padding:.5rem .7rem;border-radius:8px}
+.area{position:relative}
+.enun{white-space:pre-wrap;font-size:1.06rem;margin-bottom:1rem}
+.alts{display:flex;flex-direction:column;gap:.5rem}
+.alt{display:flex;gap:.6rem;align-items:flex-start;padding:.6rem .6rem .6rem .7rem;border:2px solid var(--bd);border-radius:12px;background:var(--card);cursor:pointer}
+.alt .let{flex:0 0 2rem;height:2rem;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;border:2px solid var(--bd)}
+.alt .txt{flex:1;white-space:pre-wrap;padding-top:.15rem}
+.alt .tes{flex:0 0 auto;min-height:40px;min-width:44px;padding:.2rem .4rem;border-radius:9px;opacity:.6;border-color:transparent;background:transparent}
+.alt.sel{border-color:var(--pri)} .alt.sel .let{background:var(--pri);color:var(--pri-tx);border-color:var(--pri)}
+.alt.cut .txt,.alt.cut .let{opacity:.35;text-decoration:line-through}
+.alt.ok{border-color:var(--ok);background:var(--okbg)} .alt.ok .let{background:var(--ok);border-color:var(--ok);color:#fff}
+.alt.err{border-color:var(--err);background:var(--errbg)} .alt.err .let{background:var(--err);border-color:var(--err);color:#fff}
+.area canvas{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+.area.penon canvas.live{pointer-events:auto;touch-action:none}
+.area.penon{outline:2px dashed var(--pri);outline-offset:6px;border-radius:6px}
+.res{padding:.8rem 1rem;border-radius:12px;font-weight:650;margin:.9rem 0 .5rem}
+.res.ok{background:var(--okbg);color:var(--ok)} .res.err{background:var(--errbg);color:var(--err)}
+.res .sub{font-weight:400;font-size:.88rem;color:var(--tx);margin-top:.25rem}
+.resumo{border:1px solid var(--bd);border-left:5px solid var(--pri);border-radius:12px;padding:.8rem 1rem;background:var(--card);margin:.6rem 0}
+.resumo .hd{font-size:.82rem;color:var(--mut);margin-bottom:.3rem}
+.resumo p{margin:.35rem 0} .resumo ol,.resumo ul{margin:.3rem 0;padding-left:1.6rem} .resumo li{margin:.2rem 0}
+.resumo .warnline{background:var(--warnbg);color:var(--warn);padding:.3rem .5rem;border-radius:6px;font-weight:600}
+.resumo .mdh{font-weight:700}
+.diverg{background:var(--warnbg);color:var(--warn);padding:.5rem .7rem;border-radius:8px;margin:.4rem 0;font-weight:600}
+a.ref{font-weight:600;text-decoration:underline;cursor:pointer}
+.navb{display:flex;gap:.6rem;margin-top:1rem}
+.navb button{flex:1;min-height:52px}
+#rascBox textarea{min-height:10rem;font-family:inherit}
+
+/* Formulários e árvores */
+details.tree{border:1px solid var(--bd);border-radius:10px;margin-bottom:.4rem;background:var(--card)}
+details.tree>summary{padding:.55rem .8rem;cursor:pointer;font-weight:600}
+.tl{display:flex;gap:.55rem;align-items:center;padding:.45rem .9rem;border-top:1px solid var(--bd)}
+.tl small{margin-left:auto;white-space:nowrap}
+.field{margin-bottom:.9rem}
+.field>label.t{display:block;font-weight:600;margin-bottom:.3rem}
+.chips{display:flex;flex-wrap:wrap;gap:.4rem}
+.chips label{display:flex;gap:.35rem;align-items:center;border:1px solid var(--bd);border-radius:99px;padding:.3rem .7rem;background:var(--card);min-height:40px}
+.tabs{display:flex;gap:.4rem;margin-bottom:1rem;flex-wrap:wrap}
+.tabs button.on{background:var(--pri);color:var(--pri-tx);border-color:var(--pri)}
+.rep{white-space:pre-wrap;font-size:.92rem}
+.rep .big{font-weight:700;font-size:1.05rem}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th,td{padding:.45rem .4rem;border-bottom:1px solid var(--bd);text-align:left;vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* Modal e aviso rápido */
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:1rem}
+#modal.on{display:flex}
+#modal .box{background:var(--card);border-radius:16px;max-width:680px;width:100%;max-height:85vh;overflow:auto;padding:1.1rem}
+#modal .acts{display:flex;gap:.5rem;justify-content:flex-end;flex-wrap:wrap;margin-top:1rem}
+#toast{position:fixed;left:50%;bottom:1.4rem;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:.6rem 1rem;border-radius:12px;z-index:60;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+.help p,.help li{max-width:70ch}
+</style>
+</head>
+<body>
+<div id="top">
+  <button id="bBack" data-act="back" aria-label="Voltar">←</button>
+  <div class="tt" id="tt">Questões IMA</div>
+  <div id="timer"><span class="tv">00:00</span><button data-act="timer" aria-label="Pausar ou retomar">⏸</button></div>
+  <button data-act="fontDown" aria-label="Diminuir fonte">A−</button>
+  <button data-act="fontUp" aria-label="Aumentar fonte">A+</button>
+  <button data-act="theme" aria-label="Modo escuro">◐</button>
+</div>
+<main id="app"><p class="mut">Carregando…</p></main>
+<div id="modal"><div class="box" id="mbox"></div></div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   APP DE QUESTÕES — IMA-SC (FURB) · Engenheiro Agrônomo
+   Arquivo único: HTML + CSS + JS. Dados no IndexedDB do navegador.
+   Seções:
+     1. Configuração fixa (matérias/assuntos idênticos ao Aprovado)
+     2. Utilidades
+     3. Banco de dados (IndexedDB) + cache em memória
+     4. Regras de domínio (gabarito, tentativas, estatísticas)
+     5. Importação de questões (JSON do Gemini)
+     6. Importação de resumos (Markdown)
+     7. Exportações (para resumir, backup)
+     8. Cronômetro
+     9. Modo caneta (canvas + Pointer Events)
+    10. Telas
+    11. Ações (cliques) e inicialização
+   ===================================================================== */
+
+/* ---------------------------------------------------------------------
+   1. CONFIGURAÇÃO FIXA
+   Os códigos são internos; na tela aparecem só os nomes.
+   --------------------------------------------------------------------- */
+const DATA_PROVA = new Date(2027, 1, 14); // 14/02/2027
+const MATERIAS = [
+  {cod:'LP', nome:'Língua Portuguesa', peso:6, assuntos:[['LP', null]]},
+  {cod:'RLM', nome:'Raciocínio Lógico-Matemático', peso:6, assuntos:[
+    ['RLM1','Proposições, conectivos, negação e equivalências'],
+    ['RLM2','Estruturas lógicas, associação, argumentos e silogismo'],
+    ['RLM3','Análise combinatória e probabilidade'],
+    ['RLM4','Conjuntos e sequências lógicas'],
+    ['RLM5','Números, operações, potenciação, MDC/MMC e equações'],
+    ['RLM6','Razão, proporção, regra de três e porcentagem'],
+    ['RLM7','Médias, gráficos e tabelas'],
+    ['RLM8','Geometria e sistema métrico'],
+    ['RLM9','Tipos de raciocínio e formação de conceitos']]},
+  {cod:'ADM', nome:'Noções de Administração Pública', peso:6, assuntos:[
+    ['ADM1','CF/88: princípios, direitos fundamentais e direitos sociais'],
+    ['ADM2','CF/88: Administração Pública e servidores (arts. 37 a 41)'],
+    ['ADM3','Adm. Pública: conceitos, princípios e regime jurídico'],
+    ['ADM4','Organização administrativa: direta e indireta'],
+    ['ADM5','Atos administrativos'],
+    ['ADM6','Processo administrativo (Lei 9.784/1999)'],
+    ['ADM7','Transparência, accountability e LAI (Lei 12.527/2011)'],
+    ['ADM8','Orçamento público: PPA, LDO, LOA, ciclo e princípios'],
+    ['ADM9','Ética no serviço público e improbidade (Lei 8.429/1992)'],
+    ['ADM10','Inteligência Artificial e transformação digital'],
+    ['ADM11','LGPD (Lei 13.709/2018)']]},
+  {cod:'LA', nome:'Legislação Ambiental Aplicada', peso:6, assuntos:[
+    ['LA1','CF/88 art. 225 e LC 140/2011 (competências ambientais)'],
+    ['LA2','Lei 6.938/1981 – Política Nacional do Meio Ambiente'],
+    ['LA3','Lei 15.190/2025 – Lei Geral do Licenciamento Ambiental'],
+    ['LA4','Lei 9.605/1998 (crimes) e Decreto 6.514/2008 (infrações)'],
+    ['LA5','Lei 12.651/2012 – Código Florestal (APP, Reserva Legal, CAR)'],
+    ['LA6','Lei 9.985/2000 – SNUC'],
+    ['LA7','Lei 11.428/2006 – Mata Atlântica (e Decreto 6.660/2008)'],
+    ['LA8','Lei 12.305/2010 – Política Nacional de Resíduos Sólidos'],
+    ['LA9','Lei 9.433/1997 (PNRH) e Lei SC 9.748/1994 (recursos hídricos)'],
+    ['LA10','Lei SC 14.675/2009 – Código Estadual do Meio Ambiente'],
+    ['LA11','Lei SC 17.354/2017 – Criação do IMA']]},
+  {cod:'LIC', nome:'Agronomia – Licenciamento Ambiental', agro:true, assuntos:[
+    ['LIC1','Avaliação de impactos e estudos ambientais (EIA/RIMA)'],
+    ['LIC2','Medidas mitigadoras/compensatórias, programas e participação'],
+    ['LIC3','Resolução CONSEMA 250/2024'],
+    ['LIC4','Supressão de vegetação, inventário e reposição florestal']]},
+  {cod:'SA', nome:'Agronomia – Solos e Água', agro:true, assuntos:[
+    ['SA1','Gênese, morfologia e classificação dos solos'],
+    ['SA2','Aptidão agrícola das terras e capacidade de uso'],
+    ['SA3','Degradação do solo, erosão e práticas conservacionistas'],
+    ['SA4','Poluição difusa agrícola e manejo de bacias hidrográficas'],
+    ['SAX','Fertilidade do solo e adubação']]},
+  {cod:'RAD', nome:'Agronomia – Recuperação de Áreas Degradadas', agro:true, assuntos:[
+    ['RAD1','Ecologia de ecossistemas, fitogeografia e sucessão ecológica'],
+    ['RAD2','Restauração ecológica e PRAD'],
+    ['RAD3','Bioengenharia de solos, taludes, matas ciliares e nascentes'],
+    ['RAD4','PRA e Cota de Reserva Ambiental (CRA)']]},
+  {cod:'GEO', nome:'Agronomia – Geoprocessamento', agro:true, assuntos:[
+    ['GEO1','Cartografia, topografia e geodésia'],
+    ['GEO2','SIG, sensoriamento remoto e monitoramento do uso do solo']]},
+  {cod:'AGT', nome:'Agronomia – Agrotóxicos e Toxicologia', agro:true, assuntos:[
+    ['AGT1','Comportamento ambiental dos agrotóxicos'],
+    ['AGT2','Toxicologia, ecotoxicologia e organismos não alvo'],
+    ['AGT3','MIP/MID e controle biológico'],
+    ['AGT4','Legislação de agrotóxicos (Lei 14.785/2023 e Dec. 4.074/2002)'],
+    ['AGT5','Efluentes rurais, dejetos animais e eutrofização']]},
+  {cod:'AGE', nome:'Agronomia – Agroecologia e Sistemas Sustentáveis', agro:true, assuntos:[
+    ['AGE1','Transição agroecológica, agricultura orgânica e biodinâmica'],
+    ['AGE2','Sistemas agroflorestais, silvipastoris e ILPF'],
+    ['AGE3','Manejo ecológico e biológico do solo e bioinsumos'],
+    ['AGE4','Serviços ecossistêmicos e PSA (Lei 14.119/2021)']]},
+  {cod:'ATF', nome:'Agronomia – Atividades Técnicas e Fiscalização', agro:true, assuntos:[
+    ['ATF1','Projetos, viabilidade, vistorias, perícias, laudos e pareceres'],
+    ['ATF2','Fiscalização, condicionantes e autuação'],
+    ['ATF3','Relações humanas no trabalho e ética profissional']]},
+];
+/* Tabela plana: código → dados do assunto. "ordem" serve para ordenar telas. */
+const ASSUNTOS = {};
+(() => { let i = 0;
+  for (const m of MATERIAS) for (const [cod, nome] of m.assuntos)
+    ASSUNTOS[cod] = {cod, nome: nome || m.nome, materia: m.nome, materiaCod: m.cod,
+      semAssunto: !nome, extra: cod === 'SAX', ordem: i++};
+})();
+const nomeAssunto = cod => ASSUNTOS[cod]?.nome || cod;
+const materiaCurta = a => a.materia.replace(/^Agronomia – /, '');
+/* Como lançar no Aprovado: LP e SAX entram só pela matéria. */
+function aprovado(cod){
+  const a = ASSUNTOS[cod];
+  return {materia: a.materia, assunto: (a.semAssunto || a.extra) ? null : a.nome};
+}
+const tagExtra = cod => ASSUNTOS[cod]?.extra ? '<span class="tag extra">extra</span>' : '';
+
+/* ---------------------------------------------------------------------
+   2. UTILIDADES
+   --------------------------------------------------------------------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+/** Normalização para chaves: minúsculas, sem acentos, sem pontuação. */
+const norm = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+  .replace(/[^a-z0-9]+/g, ' ').trim();
+/** Normalização tolerante de nomes de caderno (imune ao Windows trocar "/" por "_"). */
+const normCad = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+  .replace(/[\/_·•,\-–—:*?"<>|\\]+/g, ' ').replace(/\s+/g, ' ').trim();
+/** Hash estável de 53 bits (cyrb53). */
+function cyrb53(str, seed = 0){
+  let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
+  for (let i = 0; i < str.length; i++){ const ch = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return 4294967296 * (2097151 & h2) + (h1 >>> 0);
+}
+/** id curto e estável de 6 caracteres (ex.: K7F3A2). */
+const idCurto = base => (cyrb53(base) % 2176782336).toString(36).toUpperCase().padStart(6, '0');
+const hoje = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const fmtDia = d => { const [a, m, dd] = d.split('-'); return `${dd}/${m}/${a}`; };
+const somaDias = (d, n) => { const [a, m, dd] = d.split('-').map(Number); return hoje(new Date(a, m-1, dd + n)); };
+function fmtRelogio(ms){ const s = Math.floor(ms/1000), h = Math.floor(s/3600);
+  return (h ? h + ':' : '') + pad(Math.floor(s/60) % 60) + ':' + pad(s % 60); }
+function fmtMin(ms){ const m = Math.round((ms||0)/60000); if (m < 60) return m + ' min';
+  return Math.floor(m/60) + 'h ' + pad(m % 60) + 'min'; }
+const pl = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+const pct = (a, b) => b ? Math.round(100 * a / b) + '%' : '—';
+/** Nome de arquivo seguro (o conteúdo continua com os nomes corretos). */
+const nomeSeguro = s => String(s).replace(/\//g, '-').replace(/[·•:*?"<>|\\]+/g, ' ')
+  .replace(/\s+/g, ' ').trim().slice(0, 120);
+function baixar(nome, conteudo, tipo = 'application/json'){
+  const url = URL.createObjectURL(new Blob([conteudo], {type: tipo + ';charset=utf-8'}));
+  const a = document.createElement('a'); a.href = url; a.download = nome;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+async function copiar(texto){
+  try { await navigator.clipboard.writeText(texto); toast('Copiado!'); return; } catch {}
+  const t = document.createElement('textarea'); t.value = texto; document.body.appendChild(t);
+  t.select(); try { document.execCommand('copy'); toast('Copiado!'); } catch { toast('Não consegui copiar'); }
+  t.remove();
+}
+let toastT;
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
+/** Janela modal genérica. Devolve uma Promise com o "valor" do botão tocado. */
+function modal(html, botoes = [{rot:'Fechar', val:null}]){
+  return new Promise(res => {
+    $('#mbox').innerHTML = html + `<div class="acts">${botoes.map((b, i) =>
+      `<button data-mi="${i}" class="${b.cls||''}">${esc(b.rot)}</button>`).join('')}</div>`;
+    const m = $('#modal'); m.classList.add('on');
+    const fechar = v => { m.classList.remove('on'); m.onclick = null; res(v); };
+    m.onclick = e => { const b = e.target.closest('[data-mi]');
+      if (b) fechar(botoes[+b.dataset.mi].val);
+      else if (e.target === m) fechar(null); };
+    modal.fechar = fechar;
+  });
+}
+const confirmar = (msg, rot = 'Confirmar', cls = 'danger') =>
+  modal(`<p>${msg}</p>`, [{rot:'Cancelar', val:false}, {rot, val:true, cls}]);
+const lerArquivo = f => f.text();
+function embaralhar(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random()*(i+1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+/* ---------------------------------------------------------------------
+   3. BANCO DE DADOS (IndexedDB) + CACHE EM MEMÓRIA
+   Tudo é lido para a memória ao abrir (rápido para milhares de questões)
+   e cada alteração é gravada imediatamente no IndexedDB.
+   --------------------------------------------------------------------- */
+const LOJAS = ['questoes', 'cadernos', 'tentativas', 'resumos', 'meta'];
+const DB = {
+  db: null,
+  abrir(){
+    return new Promise((ok, erro) => {
+      const r = indexedDB.open('ima-questoes', 1);
+      r.onupgradeneeded = () => {
+        const d = r.result;
+        d.createObjectStore('questoes', {keyPath:'id'});
+        d.createObjectStore('cadernos', {keyPath:'id'});
+        d.createObjectStore('tentativas', {keyPath:'id', autoIncrement:true});
+        d.createObjectStore('resumos', {keyPath:'qid'});
+        d.createObjectStore('meta', {keyPath:'k'});
+      };
+      r.onsuccess = () => { this.db = r.result; ok(); };
+      r.onerror = () => erro(r.error);
+    });
+  },
+  tudo(loja){
+    return new Promise((ok, erro) => {
+      const r = this.db.transaction(loja).objectStore(loja).getAll();
+      r.onsuccess = () => ok(r.result); r.onerror = () => erro(r.error);
+    });
+  },
+  /** Grava um ou vários objetos numa só transação. Preenche "id" gerado. */
+  gravar(loja, objs){
+    objs = [].concat(objs).filter(Boolean);
+    if (!objs.length) return Promise.resolve();
+    return new Promise((ok, erro) => {
+      const tx = this.db.transaction(loja, 'readwrite'), st = tx.objectStore(loja);
+      for (const o of objs){ const r = st.put(o); if (loja === 'tentativas') r.onsuccess = () => { o.id = r.result; }; }
+      tx.oncomplete = () => ok(); tx.onerror = () => erro(tx.error); tx.onabort = () => erro(tx.error);
+    });
+  },
+  apagar(loja, chaves){
+    chaves = [].concat(chaves); if (!chaves.length) return Promise.resolve();
+    return new Promise((ok, erro) => {
+      const tx = this.db.transaction(loja, 'readwrite'), st = tx.objectStore(loja);
+      for (const k of chaves) st.delete(k);
+      tx.oncomplete = () => ok(); tx.onerror = () => erro(tx.error);
+    });
+  },
+  limparTudo(){
+    return new Promise((ok, erro) => {
+      const tx = this.db.transaction(LOJAS, 'readwrite');
+      for (const l of LOJAS) tx.objectStore(l).clear();
+      tx.oncomplete = () => ok(); tx.onerror = () => erro(tx.error);
+    });
+  },
+};
+/* Estado em memória */
+const S = {
+  Q: new Map(),       // id oficial → questão
+  C: new Map(),       // id → caderno
+  T: [],              // tentativas
+  R: new Map(),       // id citado no resumo → resumo
+  meta: {},           // chave → valor
+  alias: new Map(),   // qualquer id (oficial ou apelido) → id oficial
+  porProva: new Map(),// chave banca+ano+órgão+cargo+número → id
+  porEnun: new Map(), // hash(enunciado)+gabarito → id
+  TporQ: new Map(),   // id → tentativas (ordem cronológica)
+  virt: {},           // cadernos virtuais (erros, questão avulsa)
+  persist: null,
+};
+function indexarQuestao(q){
+  S.alias.set(q.id, q.id);
+  for (const a of q.aliases || []) S.alias.set(a, q.id);
+  if (q.chaveProva) S.porProva.set(q.chaveProva, q.id);
+  if (q.chaveEnun) S.porEnun.set(q.chaveEnun, q.id);
+}
+function reindexar(){
+  S.alias.clear(); S.porProva.clear(); S.porEnun.clear(); S.TporQ.clear();
+  for (const q of S.Q.values()) indexarQuestao(q);
+  S.T.sort((a, b) => a.ts - b.ts);
+  for (const t of S.T){ if (!S.TporQ.has(t.qid)) S.TporQ.set(t.qid, []); S.TporQ.get(t.qid).push(t); }
+}
+async function carregarTudo(){
+  const [q, c, t, r, m] = await Promise.all(LOJAS.map(l => DB.tudo(l)));
+  S.Q = new Map(q.map(x => [x.id, x])); S.C = new Map(c.map(x => [x.id, x]));
+  S.T = t; S.R = new Map(r.map(x => [x.qid, x]));
+  S.meta = Object.fromEntries(m.map(x => [x.k, x.v]));
+  reindexar();
+}
+const salvarMeta = (k, v) => { S.meta[k] = v; return DB.gravar('meta', {k, v}); };
+const salvarQuestao = q => DB.gravar('questoes', q);
+const salvarCaderno = c => c && !c.virtual ? DB.gravar('cadernos', c) : Promise.resolve();
+
+/* ---------------------------------------------------------------------
+   4. REGRAS DE DOMÍNIO
+   --------------------------------------------------------------------- */
+/** Gabarito vigente: a correção manual tem prioridade sobre o original. */
+const gab = q => q.gabaritoManual || q.gabarito;
+const qPorId = id => S.Q.get(S.alias.get(String(id ?? '').trim()) || S.alias.get(String(id ?? '').trim().toUpperCase()));
+/** Acerto é recalculado sempre com o gabarito vigente (correções manuais refletem no histórico). */
+const acertou = t => { const q = S.Q.get(t.qid); return !!q && t.resposta === gab(q); };
+const tentativasDe = qid => S.TporQ.get(qid) || [];
+const tentativaHoje = qid => { const d = hoje(); const ts = tentativasDe(qid); for (let i = ts.length - 1; i >= 0; i--) if (ts[i].dia === d) return ts[i]; return null; };
+const ultimaAntesDeHoje = qid => { const d = hoje(); const ts = tentativasDe(qid); for (let i = ts.length - 1; i >= 0; i--) if (ts[i].dia < d) return ts[i]; return null; };
+function resumoDe(q){
+  if (!q) return null;
+  for (const id of [q.id, ...(q.aliases || [])]) if (S.R.has(id)) return S.R.get(id);
+  return null;
+}
+/** Ordem global: segue os cadernos importados (mais antigos primeiro) e a ordem dentro deles. */
+function ordemGlobal(){
+  const ord = new Map(); let i = 0;
+  const cads = [...S.C.values()].filter(c => c.tipo === 'importado').sort((a, b) => a.criadoEm - b.criadoEm);
+  for (const c of cads) for (const it of c.itens) if (!ord.has(it.qid)) ord.set(it.qid, i++);
+  for (const q of S.Q.values()) if (!ord.has(q.id)) ord.set(q.id, i++);
+  return ord;
+}
+/** Caderno de erros: última tentativa errada (e não respondida hoje — volta amanhã). */
+function listaErros(){
+  const d = hoje(), ord = ordemGlobal(), lista = []; let hojeErr = 0;
+  for (const [qid, ts] of S.TporQ){
+    const ult = ts[ts.length - 1]; if (!S.Q.has(qid) || acertou(ult)) continue;
+    if (ult.dia === d) { hojeErr++; continue; }
+    lista.push(qid);
+  }
+  lista.sort((a, b) => ord.get(a) - ord.get(b));
+  return {lista, hojeErr};
+}
+function estatisticas(){
+  const por = {};
+  for (const c in ASSUNTOS) por[c] = {total:0, resolv:new Set(), tent:0, ac:0, tempo:0};
+  for (const q of S.Q.values()) if (por[q.assunto]) por[q.assunto].total++;
+  for (const t of S.T){ const q = S.Q.get(t.qid); if (!q || !por[q.assunto]) continue;
+    const p = por[q.assunto]; p.resolv.add(q.id); p.tent++; if (t.resposta === gab(q)) p.ac++; p.tempo += t.tempoMs || 0; }
+  return por;
+}
+
+/* ---------------------------------------------------------------------
+   5. IMPORTAÇÃO DE QUESTÕES (JSON do Gemini)
+   --------------------------------------------------------------------- */
+/** Acha blocos JSON no meio de qualquer texto (vários colados juntos, com texto em volta). */
+function extrairJSON(texto){
+  const achados = [], ruins = []; let i = 0;
+  const fim = st => { let d = 0, str = false, e = false;
+    for (let k = st; k < texto.length; k++){ const c = texto[k];
+      if (str){ if (e) e = false; else if (c === '\\') e = true; else if (c === '"') str = false; continue; }
+      if (c === '"') str = true; else if (c === '{' || c === '[') d++;
+      else if ((c === '}' || c === ']') && --d === 0) return k; }
+    return -1; };
+  const parse = t => { try { return JSON.parse(t); } catch {}
+    try { return JSON.parse(t.replace(/,\s*([}\]])/g, '$1')); } catch {} return undefined; };
+  while (i < texto.length){
+    const a = texto.indexOf('{', i), b = texto.indexOf('[', i);
+    const st = a < 0 ? b : b < 0 ? a : Math.min(a, b); if (st < 0) break;
+    const f = fim(st);
+    if (f > 0){ const trecho = texto.slice(st, f + 1), v = parse(trecho);
+      if (v !== undefined){ achados.push(v); i = f + 1; continue; }
+      if (/"questoes"\s*:/.test(trecho)){ ruins.push(trecho.slice(0, 80)); i = f + 1; continue; } }
+    i = st + 1;
+  }
+  const lotes = [];
+  const achatar = v => { if (Array.isArray(v)) v.forEach(achatar);
+    else if (v && typeof v === 'object' && Array.isArray(v.questoes)) lotes.push(v); };
+  achados.forEach(achatar);
+  return {lotes, ruins};
+}
+const limpo = v => { const t = v == null ? '' : String(v).trim(); return t && !/^(null|none|-)$/i.test(t) ? t : null; };
+/** Valida e normaliza uma questão. Devolve {q} ou {erro}. */
+function normalizarQuestao(raw){
+  const erro = e => ({erro: e});
+  if (!raw || typeof raw !== 'object') return erro('item não é uma questão');
+  const assunto = String(raw.assunto ?? '').trim().toUpperCase();
+  if (!ASSUNTOS[assunto]) return erro(`assunto "${raw.assunto ?? ''}" não existe`);
+  const enunciado = String(raw.enunciado ?? '').trim();
+  if (!enunciado) return erro('enunciado vazio');
+  const alts = {}, origem = raw.alternativas;
+  if (Array.isArray(origem)) origem.forEach((v, k) => { alts['ABCDE'[k] || 'Z'] = v; });
+  else if (origem && typeof origem === 'object') for (const [k, v] of Object.entries(origem)) alts[String(k).trim().toUpperCase().replace(/[^A-Z]/g, '')] = v;
+  let letras = Object.keys(alts).sort().join('');
+  /* Certo/Errado (estilo Cebraspe): aceita {"C":"Certo","E":"Errado"}, {"Certo":…,"Errado":…}
+     ou ["Certo","Errado"]. Internamente vira sempre C = Certo, E = Errado. */
+  const vals = Object.values(alts).map(v => norm(v));
+  const ehCE = letras === 'CE' || letras === 'CERTOERRADO' ||
+    (Object.keys(alts).length === 2 && vals.includes('certo') && vals.includes('errado'));
+  let tipo = 'me', alternativas = {};
+  if (ehCE){ tipo = 'ce'; alternativas = {C: 'Certo', E: 'Errado'}; letras = 'CE'; }
+  else {
+    if (letras !== 'ABCD' && letras !== 'ABCDE') return erro(`alternativas inválidas (${letras || 'nenhuma'}); precisa ser A–D, A–E ou Certo/Errado`);
+    for (const k of letras){ const t = String(alts[k] ?? '').trim(); if (!t) return erro(`alternativa ${k} vazia`); alternativas[k] = t; }
+  }
+  const gRaw = String(raw.gabarito ?? '').trim();
+  if (/anul/i.test(gRaw)) return erro('questão anulada');
+  const mg = gRaw.match(/^(?:letra\s*)?(certo|errado|[a-e])\b/i);
+  if (!mg) return erro(`gabarito "${gRaw}" inválido`);
+  const gabarito = /^certo$/i.test(mg[1]) ? 'C' : /^errado$/i.test(mg[1]) ? 'E' : mg[1].toUpperCase();
+  if (!alternativas[gabarito]) return erro(`gabarito ${gabarito} não está entre as alternativas`);
+  const int = v => { const n = parseInt(v, 10); return Number.isFinite(n) ? n : null; };
+  const q = {
+    codigo: limpo(raw.codigo), assunto, banca: limpo(raw.banca), ano: int(raw.ano),
+    orgao: limpo(raw.orgao), cargo: limpo(raw.cargo), numero: int(raw.numero),
+    tipo, enunciado, alternativas, gabarito, gabaritoManual: null,
+    desatualizada: raw.desatualizada === true || /^(true|sim)$/i.test(String(raw.desatualizada)),
+    alerta: limpo(raw.alerta), ordemOrig: int(raw.ordem),
+  };
+  q.chaveProva = (q.banca && q.ano && q.orgao && q.cargo && q.numero != null)
+    ? [q.banca, q.ano, q.orgao, q.cargo, q.numero].map(norm).join('|') : null;
+  q.chaveEnun = cyrb53(norm(q.enunciado)).toString(36) + '|' + q.gabarito;
+  return {q};
+}
+/** Procura questão já existente: mesmo código OU mesma chave da prova OU mesmo enunciado+gabarito. */
+function acharExistente(q){
+  if (q.codigo && S.alias.has(q.codigo)) return S.Q.get(S.alias.get(q.codigo));
+  if (q.chaveProva && S.porProva.has(q.chaveProva)) return S.Q.get(S.porProva.get(q.chaveProva));
+  if (S.porEnun.has(q.chaveEnun)) return S.Q.get(S.porEnun.get(q.chaveEnun));
+  return null;
+}
+/** Nome do caderno: usa o campo "caderno"; se veio estragado (ex.: "_" no lugar de "/"),
+    reconstrói a partir do assunto-alvo + sufixo. Caderno misto nunca é renomeado. */
+function nomeDoCaderno(original, alvo, misto){
+  const nome = String(original || '').trim().replace(/\s+/g, ' ');
+  if (misto) return nome || 'Caderno misto';
+  const a = ASSUNTOS[alvo[0]]; if (!a) return nome || 'Caderno sem nome';
+  const prefixo = a.semAssunto ? `IMA · ${a.materia}` : `IMA · ${materiaCurta(a)} · ${a.nome}`;
+  if (!nome) return prefixo;
+  if (nome.includes(a.nome) && !nome.includes('_')) return nome;
+  const conhecidas = new Set(['ima', normCad(a.materia), normCad(materiaCurta(a)), normCad(a.nome)]);
+  const sufixo = nome.split(/\s*[·•]\s*/).filter(p => p && !conhecidas.has(normCad(p)))
+    .map(p => p.replace(/(\d)_(\d)/g, '$1/$2')).join(' · ');
+  return sufixo ? `${prefixo} · ${sufixo}` : prefixo;
+}
+const chaveCaderno = (nome, alvo) => normCad(nome) + '|' + [...alvo].sort().join(',');
+const novoId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+/** Importa uma lista de fontes [{nome, texto}] e devolve o relatório. */
+async function importarQuestoes(fontes){
+  const rel = {importadas:0, existiam:0, recusadas:[], cadernos:new Map(), semJSON:[], ruins:[], resumosLigados:0};
+  const qMud = new Map(), cMud = new Map();
+  for (const f of fontes){
+    const {lotes, ruins} = extrairJSON(f.texto);
+    ruins.forEach(r => rel.ruins.push(`${f.nome}: JSON com erro (“${r}…”)`));
+    if (!lotes.length && !ruins.length) rel.semJSON.push(f.nome);
+    for (const lote of lotes){
+      let alvo = [].concat(lote.assunto_alvo ?? []).map(x => String(x).trim().toUpperCase()).filter(x => ASSUNTOS[x]);
+      const misto = alvo.length > 1;
+      if (!alvo.length){ // sem assunto_alvo válido: deduz pelo assunto mais comum do lote
+        const cont = {}; for (const q of lote.questoes){ const c = String(q?.assunto ?? '').trim().toUpperCase(); if (ASSUNTOS[c]) cont[c] = (cont[c] || 0) + 1; }
+        const top = Object.entries(cont).sort((a, b) => b[1] - a[1])[0]; if (top) alvo = [top[0]];
+      }
+      const nome = nomeDoCaderno(lote.caderno, alvo, misto);
+      const ml = String(lote.lote ?? '').match(/(\d+)\s*(?:\/|_|-|de)\s*(\d+)/i);
+      const nLote = ml ? +ml[1] : (parseInt(lote.lote, 10) || 1), totLote = ml ? +ml[2] : null;
+      const chave = chaveCaderno(nome, alvo);
+      let cad = [...S.C.values()].find(c => c.tipo === 'importado' && c.chave === chave);
+      if (!cad){ cad = {id: novoId('C'), tipo:'importado', nome, chave, alvo, misto, lotes:{}, totalLotes: totLote,
+        itens: [], pos: 0, tempoMs: 0, pendMs: 0, criadoEm: Date.now()}; S.C.set(cad.id, cad); }
+      if (totLote) cad.totalLotes = Math.max(cad.totalLotes || 0, totLote);
+      const naCaderno = new Set(cad.itens.map(i => i.qid));
+      let qtdLote = 0;
+      lote.questoes.forEach((raw, idx) => {
+        const r = normalizarQuestao(raw);
+        if (r.erro){ rel.recusadas.push(`${cad.nome} · lote ${nLote} · questão ${raw?.numero ?? raw?.ordem ?? idx + 1}: ${r.erro}`); return; }
+        const nq = r.q; let q = acharExistente(nq);
+        if (q){
+          rel.existiam++;
+          const novoCod = nq.codigo && nq.codigo !== q.id && !(q.aliases || []).includes(nq.codigo);
+          if (novoCod){ q.aliases = [...(q.aliases || []), nq.codigo]; indexarQuestao(q); qMud.set(q.id, q); }
+          if (!q.chaveProva && nq.chaveProva){ q.chaveProva = nq.chaveProva; indexarQuestao(q); qMud.set(q.id, q); }
+        } else {
+          let id = nq.codigo;
+          if (!id){ const base = nq.chaveProva || 'E:' + norm(nq.enunciado); id = idCurto(base);
+            for (let k = 2; S.alias.has(id); k++) id = idCurto(base + '#' + k); }
+          q = {...nq, id, aliases: [], revisar: false, criadoEm: Date.now()};
+          delete q.ordemOrig;
+          S.Q.set(id, q); indexarQuestao(q); qMud.set(id, q); rel.importadas++;
+          if (resumoDe(q)) rel.resumosLigados++;
+        }
+        qtdLote++;
+        if (!naCaderno.has(q.id)){ naCaderno.add(q.id);
+          cad.itens.push({qid: q.id, lote: nLote, ordem: nq.ordemOrig ?? (idx + 1)}); }
+      });
+      cad.lotes[nLote] = {qtd: qtdLote, em: Date.now(), arquivo: f.nome};
+      cad.itens.sort((a, b) => (a.lote - b.lote) || (a.ordem - b.ordem));
+      cMud.set(cad.id, cad); rel.cadernos.set(cad.id, cad);
+    }
+  }
+  await DB.gravar('questoes', [...qMud.values()]);
+  await DB.gravar('cadernos', [...cMud.values()]);
+  return rel;
+}
+function lotesFaltando(c){
+  if (!c.totalLotes) return [];
+  const f = []; for (let i = 1; i <= c.totalLotes; i++) if (!c.lotes[i]) f.push(i); return f;
+}
+function htmlRelQuestoes(rel){
+  let h = `<div class="big">${rel.importadas} importadas · ${rel.existiam} já existiam · ${rel.recusadas.length} recusada${rel.recusadas.length === 1 ? '' : 's'}</div>`;
+  for (const c of rel.cadernos.values()){
+    const tem = Object.keys(c.lotes).map(Number).sort((a, b) => a - b), falta = lotesFaltando(c);
+    h += `\n• <b>${esc(c.nome)}</b>${c.misto ? ' <span class="tag misto">misto</span>' : ''}: lotes ${tem.join(', ')}${c.totalLotes ? ' de ' + c.totalLotes : ''}` +
+      (falta.length ? ` — <span style="color:var(--warn)">faltam ${falta.join(', ')}</span>` : c.totalLotes ? ' — completo ✓' : '');
+  }
+  if (rel.resumosLigados) h += `\n${rel.resumosLigados} resumo(s) que já estavam guardados foram ligados.`;
+  if (rel.recusadas.length) h += `\n\n<b>Recusadas:</b>\n` + rel.recusadas.map(r => '– ' + esc(r)).join('\n');
+  if (rel.ruins.length) h += `\n\n<b>Blocos com erro de sintaxe:</b>\n` + rel.ruins.map(r => '– ' + esc(r)).join('\n');
+  if (rel.semJSON.length) h += `\n\nNenhum JSON de questões encontrado em: ${esc(rel.semJSON.join(', '))}`;
+  return h;
+}
+
+/* ---------------------------------------------------------------------
+   6. IMPORTAÇÃO DE RESUMOS (texto/Markdown)
+   Formato:  ASSUNTO: <nome>  (ou CADERNO: <nome>)
+             **[id] – Gabarito: X**   (ou **Questão N [id] – Gabarito: X**)
+             **Tema (Lei/Norma)**
+             1. Conceito...
+   --------------------------------------------------------------------- */
+const RE_CAB = /^(?:quest[ãa]o\s*(?:n[º°o.]?\s*)?(\d+)\s*[:.\-–—]?\s*)?\[\s*([^\]\s]+)\s*\]\s*[\-–—:|·.]*\s*gabarito\s*[:\-–—]?\s*(certo|errado|[a-e])\b/i;
+const letraGab = s => /^certo$/i.test(s) ? 'C' : /^errado$/i.test(s) ? 'E' : s.toUpperCase();
+const RE_CTX = /^(assunto|caderno)\s*:\s*(.+)$/i;
+function parseResumos(texto){
+  const blocos = []; let bloco = null, atual = null;
+  for (const bruta of texto.replace(/\r/g, '').split('\n')){
+    const l = bruta.replace(/\*\*/g, '').replace(/^\s*(?:#{1,6}|>)\s*/, '').trim();
+    let m;
+    if ((m = l.match(RE_CTX))){ bloco = {tipo: m[1].toLowerCase(), nome: m[2].trim(), itens: []}; blocos.push(bloco); atual = null; continue; }
+    if ((m = l.match(RE_CAB))){
+      if (!bloco){ bloco = {tipo: null, nome: null, itens: []}; blocos.push(bloco); }
+      atual = {num: m[1] ? +m[1] : null, id: m[2], gab: letraGab(m[3]), linhas: []}; bloco.itens.push(atual); continue;
+    }
+    if (atual) atual.linhas.push(bruta);
+  }
+  for (const b of blocos) for (const it of b.itens){
+    const ls = it.linhas.map(x => x.replace(/\s+$/, ''));
+    while (ls.length && (!ls[ls.length-1].trim() || /^-{3,}$/.test(ls[ls.length-1].trim()))) ls.pop();
+    while (ls.length && !ls[0].trim()) ls.shift();
+    it.texto = ls.join('\n');
+    it.tema = (ls[0] || '').replace(/\*\*/g, '').trim();
+  }
+  return blocos;
+}
+function acharCadernoPorNome(nome){ const n = normCad(nome); return [...S.C.values()].find(c => normCad(c.nome) === n) || null; }
+async function importarResumos(fontes){
+  const rel = {ligados:0, semQuestao:[], divergentes:[], total:0, semCab:[]};
+  const gravar = [], apagar = [];
+  for (const f of fontes){
+    const blocos = parseResumos(f.texto);
+    if (!blocos.some(b => b.itens.length)) rel.semCab.push(f.nome);
+    for (const b of blocos){
+      const numMap = {}, posMap = {};
+      b.itens.forEach((it, i) => { if (it.num) numMap[it.num] = it.id; posMap[i + 1] = it.id; });
+      const cad = b.tipo === 'caderno' ? acharCadernoPorNome(b.nome) : null; // só informativo
+      const daCaderno = n => cad ? (cad.itens.find(x => x.ordem === n)?.qid || cad.itens[n - 1]?.qid) : null;
+      for (const it of b.itens){
+        const refs = {};
+        for (const m of it.texto.matchAll(/quest[ãa]o\s+(\d+)/gi)){
+          const n = +m[1], id = numMap[n] || daCaderno(n) || posMap[n]; if (id) refs[n] = id; }
+        const rec = {qid: it.id, gabarito: it.gab, texto: it.texto, tema: it.tema, refs,
+          contexto: b.tipo ? `${b.tipo === 'caderno' ? 'Caderno' : 'Assunto'}: ${b.nome}` : null, importadoEm: Date.now()};
+        rel.total++;
+        const q = qPorId(it.id);
+        if (q){ // substitui resumo anterior da mesma questão, mesmo se citado por outro id
+          for (const outro of [q.id, ...(q.aliases || [])]) if (outro !== it.id && S.R.has(outro)){ S.R.delete(outro); apagar.push(outro); }
+          rel.ligados++;
+          if (gab(q) !== it.gab) rel.divergentes.push(`[${it.id}] resumo diz ${it.gab}, questão tem ${gab(q)}`);
+        } else rel.semQuestao.push(it.id);
+        S.R.set(it.id, rec); gravar.push(rec);
+      }
+    }
+  }
+  await DB.apagar('resumos', apagar);
+  await DB.gravar('resumos', gravar);
+  return rel;
+}
+function htmlRelResumos(rel){
+  let h = `<div class="big">${rel.ligados} resumos ligados · ${rel.semQuestao.length} sem questão · ${rel.divergentes.length} gabarito${rel.divergentes.length === 1 ? '' : 's'} divergente${rel.divergentes.length === 1 ? '' : 's'}</div>`;
+  if (rel.divergentes.length) h += `\n<b>⚠️ Gabaritos divergentes:</b>\n` + rel.divergentes.map(d => '– ' + esc(d)).join('\n');
+  if (rel.semQuestao.length) h += `\n\n<b>Guardados até a questão chegar:</b> ${esc(rel.semQuestao.join(', '))}`;
+  if (rel.semCab.length) h += `\n\nNenhum resumo reconhecido em: ${esc(rel.semCab.join(', '))}`;
+  return h;
+}
+/** Markdown simples → HTML (negrito, itálico, listas numeradas e com marcador, links de referência). */
+function md(texto, refs = {}){
+  const out = []; let lista = null;
+  const fecha = () => { if (lista){ out.push(`</${lista}>`); lista = null; } };
+  for (const linha of esc(texto).split('\n')){
+    const t = linha.trim(); let m;
+    const cls = /⚠|^\W*alerta\b/i.test(t) ? ' class="warnline"' : '';
+    if (!t){ fecha(); continue; }
+    if (/^-{3,}$/.test(t)){ fecha(); out.push('<hr>'); continue; }
+    if ((m = t.match(/^(\d+)[.)]\s+(.*)$/))){ if (lista !== 'ol'){ fecha(); out.push(`<ol start="${m[1]}">`); lista = 'ol'; } out.push(`<li${cls}>${inline(m[2], refs)}</li>`); continue; }
+    if ((m = t.match(/^[-•*]\s+(.*)$/))){ if (lista !== 'ul'){ fecha(); out.push('<ul>'); lista = 'ul'; } out.push(`<li${cls}>${inline(m[1], refs)}</li>`); continue; }
+    if ((m = t.match(/^#{1,6}\s+(.*)$/))){ fecha(); out.push(`<p class="mdh">${inline(m[1], refs)}</p>`); continue; }
+    fecha(); out.push(`<p${cls}>${inline(t, refs)}</p>`);
+  }
+  fecha(); return out.join('');
+}
+function inline(s, refs){
+  s = s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+       .replace(/(^|[^*\w])\*(?!\s)([^*]+?)\*(?!\*)/g, '$1<em>$2</em>')
+       .replace(/(^|[\s(])_(?!\s)([^_]+?)_(?=$|[\s.,;:!?)])/g, '$1<em>$2</em>');
+  return s.replace(/(quest[ãa]o\s+)(\d+)|\[([A-Za-z0-9][\w-]{2,})\]/gi, (all, pre, n, id) => {
+    if (n){ const alvo = refs[n]; return alvo ? `<a class="ref" data-act="ref" data-id="${esc(alvo)}">${pre}${n}</a>` : all; }
+    return (qPorId(id) || S.R.has(id)) ? `<a class="ref" data-act="ref" data-id="${esc(id)}">[${id}]</a>` : all;
+  });
+}
+/** HTML de um resumo, com aviso de gabarito divergente. */
+function htmlResumo(r, q, comAtalho = true){
+  const div = q && gab(q) !== r.gabarito;
+  return `<div class="resumo"><div class="hd">Resumo · [${esc(r.qid)}] · Gabarito do resumo: <b>${esc(r.gabarito)}</b>${r.contexto ? ' · ' + esc(r.contexto) : ''}</div>
+    ${div ? `<div class="diverg">⚠️ O resumo indica ${esc(r.gabarito)}, mas a questão está com ${esc(gab(q))}.
+      ${comAtalho ? `<button data-act="usarResumo" data-id="${esc(q.id)}" style="margin-left:.4rem">Usar ${esc(r.gabarito)} (do resumo)</button>` : ''}</div>` : ''}
+    ${md(r.texto, r.refs)}</div>`;
+}
+
+/* ---------------------------------------------------------------------
+   7. EXPORTAÇÕES
+   --------------------------------------------------------------------- */
+const INSTRUCOES = `Faça um resumo de CADA questão deste arquivo, na ordem, sem pular nenhuma. Responda em texto (Markdown), exatamente neste formato:
+
+ASSUNTO: <nome do assunto>   (ou CADERNO: <nome do caderno>)
+
+**Questão N [id] – Gabarito: X**
+**Tema (Lei/Norma)**
+1. Conceito-chave cobrado...
+2. Por que as outras alternativas estão erradas...
+
+Regras: use o número N e o id exatamente como aparecem aqui. "Gabarito" é a letra correta (nas questões do tipo certo/errado, use C para Certo e E para Errado); se você discordar do gabarito informado, escreva a letra que considera correta e explique numa linha iniciada por ⚠️. Se o resumo for igual ao de outra questão, escreva só "Mesmo resumo da Questão N". Para citar outra questão, use "ver [id]".`;
+const questaoParaExport = (q, n) => {
+  const a = ASSUNTOS[q.assunto];
+  return {numero: n, id: q.id, tipo: q.tipo === 'ce' ? 'certo/errado' : 'múltipla escolha', assunto: a.nome, materia: a.materia, banca: q.banca, ano: q.ano,
+    orgao: q.orgao, cargo: q.cargo, enunciado: q.enunciado, alternativas: q.alternativas, gabarito: gab(q)};
+};
+function exportarCaderno(cad){
+  const qs = cad.itens.map(i => S.Q.get(i.qid)).filter(Boolean);
+  const obj = {formato: 'ima-para-resumir-v1', tipo: 'caderno', caderno: cad.nome, instrucoes: INSTRUCOES,
+    cabecalho_esperado: `CADERNO: ${cad.nome}`,
+    questoes: qs.map((q, k) => ({...questaoParaExport(q, k + 1), ordem: cad.itens.find(i => i.qid === q.id)?.ordem ?? k + 1}))};
+  baixar(`resumir - ${nomeSeguro(cad.nome)}.json`, JSON.stringify(obj, null, 2));
+}
+/** Junta todas as questões do assunto, de todos os cadernos, sem repetir. */
+function montarExportAssunto(cod, soSemResumo){
+  const ord = ordemGlobal();
+  const qs = [...S.Q.values()].filter(q => q.assunto === cod && (!soSemResumo || !resumoDe(q)))
+    .sort((a, b) => ord.get(a.id) - ord.get(b.id));
+  const a = ASSUNTOS[cod];
+  const obj = {formato: 'ima-para-resumir-v1', tipo: 'assunto', assunto: a.nome, materia: a.materia,
+    instrucoes: INSTRUCOES, cabecalho_esperado: `ASSUNTO: ${a.nome}`, questoes: qs.map((q, k) => questaoParaExport(q, k + 1))};
+  return {cod, nomeArq: `resumir - ${nomeSeguro(a.nome)}.json`, texto: JSON.stringify(obj, null, 2), qtd: qs.length};
+}
+function gerarBackup(){
+  return JSON.stringify({formato: 'ima-backup-v1', geradoEm: new Date().toISOString(),
+    questoes: [...S.Q.values()], cadernos: [...S.C.values()], tentativas: S.T,
+    resumos: [...S.R.values()], meta: Object.entries(S.meta).map(([k, v]) => ({k, v}))});
+}
+
+/* ---------------------------------------------------------------------
+   8. CRONÔMETRO (por caderno)
+   tempoMs = tempo total do caderno; pendMs = tempo ainda não atribuído.
+   Ao responder, pendMs vai para a tentativa (e daí para o assunto).
+   --------------------------------------------------------------------- */
+const Timer = {
+  cad: null, rodando: false, t0: 0, iv: null, autoPausado: false,
+  iniciar(cad){ this.parar(); this.cad = cad; this.rodando = true; this.t0 = Date.now();
+    $('#timer').classList.add('on'); this.iv = setInterval(() => this.mostrar(), 1000); this.mostrar(); },
+  /** Passa o tempo decorrido para o caderno (sem parar). */
+  consolidar(){ if (!this.cad || !this.rodando) return; const agora = Date.now(), d = agora - this.t0; this.t0 = agora;
+    this.cad.tempoMs = (this.cad.tempoMs || 0) + d; this.cad.pendMs = (this.cad.pendMs || 0) + d; },
+  pausar(){ if (!this.rodando) return; this.consolidar(); this.rodando = false; salvarCaderno(this.cad); this.mostrar(); },
+  retomar(){ if (this.rodando || !this.cad) return; this.rodando = true; this.t0 = Date.now(); this.mostrar(); },
+  alternar(){ this.rodando ? this.pausar() : this.retomar(); },
+  /** Tira o tempo pendente para gravar numa tentativa. */
+  retirarPendente(){ this.consolidar(); const p = this.cad?.pendMs || 0; if (this.cad) this.cad.pendMs = 0; return p; },
+  parar(){ if (this.cad){ this.consolidar(); this.rodando = false; salvarCaderno(this.cad); }
+    this.cad = null; clearInterval(this.iv); this.iv = null; $('#timer').classList.remove('on'); },
+  total(){ return this.cad ? (this.cad.tempoMs || 0) + (this.rodando ? Date.now() - this.t0 : 0) : 0; },
+  mostrar(){ const el = $('#timer'); el.querySelector('.tv').textContent = fmtRelogio(this.total());
+    el.classList.toggle('paused', !this.rodando); el.querySelector('button').textContent = this.rodando ? '⏸' : '▶'; },
+};
+/* Pausa sozinho quando o app sai da tela e retoma ao voltar. */
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden){ if (Timer.rodando){ Timer.pausar(); Timer.autoPausado = true; } }
+  else if (Timer.autoPausado){ Timer.autoPausado = false; Timer.retomar(); }
+});
+
+/* ---------------------------------------------------------------------
+   9. MODO CANETA — marcações NÃO salvas
+   Duas camadas de canvas: "base" (traços prontos) e "live" (traço atual).
+   Regras de toque:
+     • Caneta ativa detectada (pointerType "pen"): só a caneta desenha;
+       o dedo rola a tela; palma e toques logo após a caneta são ignorados.
+     • Sem caneta ativa: um dedo desenha; dois dedos rolam (o traço do 1º dedo é descartado).
+   --------------------------------------------------------------------- */
+const Pen = {
+  ligado: false, ferramenta: 'pen', cor: 'tx', tracos: [], ativo: null,
+  area: null, base: null, live: null, bctx: null, lctx: null, dpr: 1, w: 0, h: 0,
+  canetaVista: false, ultCaneta: 0, canetaBaixa: false,
+  toques: new Map(), gesto: null, rolagem: null, ro: null, inercia: 0,
+  CORES: {tx: null, red: '#d62828', blue: '#1d5fd1', yel: 'rgba(255,214,0,1)', grn: 'rgba(40,200,80,1)'},
+  conectar(area){
+    this.area = area; this.base = area.querySelector('canvas.base'); this.live = area.querySelector('canvas.live');
+    this.bctx = this.base.getContext('2d'); this.lctx = this.live.getContext('2d');
+    this.tracos = []; this.ativo = null; this.toques.clear(); this.gesto = null;
+    this.redimensionar();
+    if (this.ro) this.ro.disconnect();
+    let primeira = true;
+    this.ro = new ResizeObserver(() => { if (primeira){ primeira = false; return; } this.limpar(); this.redimensionar(); });
+    this.ro.observe(area);
+    const L = this.live;
+    L.addEventListener('pointerdown', e => this.baixo(e));
+    L.addEventListener('pointermove', e => this.move(e));
+    L.addEventListener('pointerup', e => this.cima(e));
+    L.addEventListener('pointercancel', e => this.cima(e, true));
+    L.addEventListener('contextmenu', e => e.preventDefault());
+    this.aplicarModo();
+  },
+  desconectar(){ if (this.ro) this.ro.disconnect(); this.ro = null; this.area = null; this.tracos = []; this.ativo = null; },
+  aplicarModo(){ if (this.area) this.area.classList.toggle('penon', this.ligado); const b = $('#penbar'); if (b) b.hidden = !this.ligado;
+    $$('[data-act=pen]').forEach(x => x.classList.toggle('on', this.ligado)); },
+  redimensionar(){
+    const w = this.area.clientWidth, h = this.area.clientHeight;
+    // limita a ~8 milhões de pixels por camada para não pesar a memória
+    this.dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, Math.sqrt(8e6 / Math.max(1, w * h))));
+    for (const c of [this.base, this.live]){ c.width = Math.round(w * this.dpr); c.height = Math.round(h * this.dpr); }
+    for (const x of [this.bctx, this.lctx]) x.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    this.w = w; this.h = h;
+  },
+  limpar(){ this.tracos = []; this.ativo = null;
+    this.bctx?.clearRect(0, 0, this.w, this.h); this.lctx?.clearRect(0, 0, this.w, this.h); },
+  pt(e){ const r = this.live.getBoundingClientRect(); return {x: e.clientX - r.left, y: e.clientY - r.top}; },
+  palma: e => (e.width || 0) > 45 || (e.height || 0) > 45,
+  canetaRecente(){ return this.canetaBaixa || performance.now() - this.ultCaneta < 700; },
+  corAtual(){ return this.cor === 'tx' ? getComputedStyle(document.body).color : this.CORES[this.cor]; },
+  baixo(e){
+    const tipo = e.pointerType; e.preventDefault();
+    if (tipo === 'pen'){ this.canetaVista = true; this.ultCaneta = performance.now(); this.canetaBaixa = true;
+      this.toques.clear(); this.pararRolagem(); this.comecar(e); }
+    else if (tipo === 'mouse'){ if (e.button === 0) this.comecar(e); }
+    else {
+      if (this.palma(e)) return;
+      if (this.canetaVista){ if (this.canetaRecente()) return;
+        this.toques.set(e.pointerId, {x: e.clientX, y: e.clientY}); this.gesto = 'rolar'; this.iniciarRolagem(); }
+      else {
+        this.toques.set(e.pointerId, {x: e.clientX, y: e.clientY});
+        if (this.toques.size === 1 && !this.gesto){ this.gesto = 'desenhar'; this.comecar(e); }
+        else { if (this.gesto === 'desenhar') this.descartarAtivo(); this.gesto = 'rolar'; this.iniciarRolagem(); }
+      }
+    }
+    try { this.live.setPointerCapture(e.pointerId); } catch {}
+  },
+  move(e){
+    if (e.pointerType === 'pen'){ this.canetaVista = true; this.ultCaneta = performance.now(); }
+    if (this.ativo && e.pointerId === this.ativo.pid){
+      const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+      for (const ev of (evs.length ? evs : [e])) this.ativo.pts.push(this.pt(ev));
+      this.desenharAtivo(); return;
+    }
+    if (this.toques.has(e.pointerId)){
+      this.toques.set(e.pointerId, {x: e.clientX, y: e.clientY});
+      if (this.gesto === 'rolar') this.rolar();
+    }
+  },
+  cima(e, cancel){
+    if (e.pointerType === 'pen'){ this.canetaBaixa = false; this.ultCaneta = performance.now(); }
+    if (this.ativo && e.pointerId === this.ativo.pid){ cancel ? this.descartarAtivo() : this.confirmar(); }
+    if (this.toques.delete(e.pointerId)){
+      if (this.toques.size === 0){ if (this.gesto === 'rolar') this.soltarRolagem(); this.gesto = null; }
+      else if (this.gesto === 'rolar') this.iniciarRolagem();
+    }
+  },
+  /* rolagem manual (o canvas usa touch-action:none) */
+  media(){ let x = 0, y = 0; for (const p of this.toques.values()){ x += p.x; y += p.y; } const n = this.toques.size || 1; return {x: x/n, y: y/n}; },
+  iniciarRolagem(){ cancelAnimationFrame(this.inercia); const m = this.media(); this.rolagem = {y: m.y, x: m.x, v: 0, t: performance.now()}; },
+  rolar(){ const m = this.media(), r = this.rolagem; if (!r) return;
+    const dy = m.y - r.y, agora = performance.now();
+    window.scrollBy(0, -dy); r.v = 0.8 * r.v + 0.2 * (-dy / Math.max(1, agora - r.t)); r.y = m.y; r.t = agora; },
+  soltarRolagem(){ const r = this.rolagem; this.rolagem = null; if (!r) return; let v = r.v * 16;
+    const passo = () => { if (Math.abs(v) < 0.5) return; window.scrollBy(0, v); v *= 0.94; this.inercia = requestAnimationFrame(passo); };
+    this.inercia = requestAnimationFrame(passo); },
+  pararRolagem(){ cancelAnimationFrame(this.inercia); this.rolagem = null; if (this.gesto === 'rolar') this.gesto = null; },
+  /* traços */
+  comecar(e){ const f = this.ferramenta;
+    this.ativo = {pid: e.pointerId, f, cor: this.corAtual(), lw: f === 'hl' ? 16 : f === 'eraser' ? 24 : 2.4, pts: [this.pt(e)]};
+    this.desenharAtivo(); },
+  desenharAtivo(){ const a = this.ativo; if (!a) return;
+    if (a.f === 'eraser'){ this.redesenharBase(a); return; }
+    this.lctx.clearRect(0, 0, this.w, this.h); this.traco(this.lctx, a); },
+  confirmar(){ const a = this.ativo; this.ativo = null; if (!a) return;
+    this.tracos.push(a); this.lctx.clearRect(0, 0, this.w, this.h);
+    if (a.f === 'eraser') this.redesenharBase(); else this.traco(this.bctx, a); },
+  descartarAtivo(){ this.ativo = null; this.lctx.clearRect(0, 0, this.w, this.h); this.redesenharBase(); },
+  redesenharBase(extra){ this.bctx.clearRect(0, 0, this.w, this.h); for (const t of this.tracos) this.traco(this.bctx, t); if (extra) this.traco(this.bctx, extra); },
+  traco(ctx, s){
+    const p = s.pts; if (!p.length) return;
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = s.lw;
+    if (s.f === 'eraser'){ ctx.globalCompositeOperation = 'destination-out'; ctx.strokeStyle = '#000'; }
+    else { ctx.strokeStyle = s.cor; ctx.globalAlpha = s.f === 'hl' ? 0.35 : 1; }
+    ctx.beginPath(); ctx.moveTo(p[0].x, p[0].y);
+    if (p.length === 1) ctx.lineTo(p[0].x + 0.01, p[0].y);
+    for (let i = 1; i < p.length - 1; i++){ const mx = (p[i].x + p[i+1].x) / 2, my = (p[i].y + p[i+1].y) / 2; ctx.quadraticCurveTo(p[i].x, p[i].y, mx, my); }
+    if (p.length > 1){ const u = p[p.length-1]; ctx.lineTo(u.x, u.y); }
+    ctx.stroke(); ctx.restore();
+  },
+};
+/* Detecta a caneta em qualquer lugar (inclusive ao pairar), para ativar a rejeição da palma. */
+['pointerdown', 'pointermove'].forEach(t => document.addEventListener(t, e => {
+  if (e.pointerType === 'pen'){ Pen.canetaVista = true; Pen.ultCaneta = performance.now(); } }, {capture: true, passive: true}));
+
+/* ---------------------------------------------------------------------
+   10. TELAS
+   Rotas pelo endereço (#/...), o que faz o botão "voltar" do Android funcionar.
+   --------------------------------------------------------------------- */
+const app = () => $('#app');
+const titulo = t => { $('#tt').textContent = t; };
+let navs = 0;
+window.addEventListener('hashchange', () => { navs++; render(); });
+function render(){
+  const [caminho, qs] = (location.hash.slice(1) || '/').split('?');
+  const p = caminho.split('/').filter(Boolean), params = new URLSearchParams(qs || '');
+  if (p[0] !== 'q'){ Timer.parar(); Pen.desconectar(); }
+  $('#bBack').style.visibility = p.length ? 'visible' : 'hidden';
+  window.scrollTo(0, 0);
+  switch (p[0]){
+    case undefined: return telaInicio();
+    case 'cadernos': return telaCadernos();
+    case 'q': return telaQuestao(decodeURIComponent(p[1] || ''));
+    case 'personalizado': return telaPersonalizado(params);
+    case 'exportar': return telaExportar();
+    case 'resumos': return telaResumos(params);
+    case 'hoje': return telaHoje(params.get('d') || hoje());
+    case 'importar': return telaImportar(p[1] || 'questoes');
+    case 'backup': return telaBackup();
+    case 'ajuda': return telaAjuda();
+    default: return telaInicio();
+  }
+}
+const ir = h => { location.hash = h; };
+
+/* ---------- Início ---------- */
+function telaInicio(){
+  titulo('Questões IMA · Eng. Agrônomo');
+  const st = estatisticas(), d0 = new Date(); d0.setHours(0, 0, 0, 0);
+  const dias = Math.round((DATA_PROVA - d0) / 86400000);
+  const ub = S.meta.ultimoBackup, diasBk = ub ? Math.floor((Date.now() - new Date(ub)) / 86400000) : null;
+  const avisoBk = S.Q.size && (ub == null || diasBk >= 7)
+    ? `<div class="banner warn">💾 ${ub ? `Último backup há ${diasBk} dias.` : 'Você ainda não fez nenhum backup.'} <a href="#/backup">Fazer backup agora</a></div>` : '';
+  const erros = listaErros();
+  const mats = MATERIAS.map(m => {
+    let tot = 0, res = 0, tent = 0, ac = 0, tempo = 0;
+    const linhas = m.assuntos.map(([cod]) => { const s = st[cod]; tot += s.total; res += s.resolv.size; tent += s.tent; ac += s.ac; tempo += s.tempo;
+      return `<div class="arow" data-go="#/personalizado?a=${cod}"><div>${esc(nomeAssunto(cod))}${tagExtra(cod)}
+        <div class="bar"><i style="width:${s.total ? Math.round(100 * s.resolv.size / s.total) : 0}%"></i></div></div>
+        <div class="stat">${s.resolv.size}/${s.total} resolvidas<br>${pct(s.ac, s.tent)} acerto · ${fmtMin(s.tempo)}</div></div>`; }).join('');
+    const peso = m.peso ? `peso ${m.peso}` : 'Agronomia';
+    return `<details class="mat"><summary><div class="ms"><div><div class="nm">${esc(m.nome)}</div><small>${peso}</small></div>
+      <div class="stat">${res}/${tot} · ${pct(ac, tent)} · ${fmtMin(tempo)}</div></div></summary>${linhas}</details>`;
+  }).join('');
+  app().innerHTML = `${avisoBk}
+    <div class="card"><div class="count"><b>${dias}</b><span>dias até a prova (14/02/2027)</span></div>
+      <small>Pesos: Português 6 · RLM 6 · Adm. Pública 6 · Legislação Ambiental 6 · Agronomia 36</small></div>
+    <div class="grid" style="margin-bottom:1rem">
+      <button class="tile" data-go="#/cadernos">📚 Cadernos<small>${[...S.C.values()].length} cadernos</small></button>
+      <button class="tile" data-act="abrirErros">❌ Caderno de erros<small>${erros.lista.length} para refazer${erros.hojeErr ? ` · +${erros.hojeErr} amanhã` : ''}</small></button>
+      <button class="tile" data-go="#/resumos">📝 Caderno de resumos<small>${S.R.size} resumos</small></button>
+      <button class="tile" data-go="#/hoje">📅 Hoje<small>para lançar no Aprovado</small></button>
+      <button class="tile" data-go="#/importar">⬇️ Importar<small>questões e resumos</small></button>
+      <button class="tile" data-go="#/backup">💾 Backup<small>${ub ? 'último ' + new Date(ub).toLocaleDateString('pt-BR') : 'nunca feito'}</small></button>
+      <button class="tile" data-go="#/ajuda">❓ Ajuda<small>como usar</small></button>
+    </div>
+    <h2>Matérias</h2><div class="mats">${mats}</div>
+    <p class="mut" style="margin-top:1rem">${S.Q.size} questões no app. Toque num assunto para montar um caderno com ele.</p>`;
+}
+
+/* ---------- Cadernos ---------- */
+function progressoCaderno(c){ const resp = c.itens.filter(i => tentativasDe(i.qid).length).length; return {resp, tot: c.itens.length}; }
+function telaCadernos(){
+  titulo('Cadernos');
+  const cads = [...S.C.values()].sort((a, b) => b.criadoEm - a.criadoEm);
+  const card = c => { const pr = progressoCaderno(c), falta = lotesFaltando(c);
+    const lotes = c.tipo === 'importado' ? ` · lotes ${Object.keys(c.lotes).length}${c.totalLotes ? '/' + c.totalLotes : ''}${falta.length ? ` <span style="color:var(--warn)">(faltam ${falta.join(', ')})</span>` : ''}` : '';
+    return `<div class="card cad"><div style="flex:1;min-width:240px"><div class="nm">${esc(c.nome)}${c.misto ? '<span class="tag misto">misto</span>' : ''}</div>
+      <small>${pr.resp}/${pr.tot} respondidas · parou na ${Math.min(c.pos + 1, pr.tot)}ª${lotes} · ⏱ ${fmtMin(c.tempoMs)}</small>
+      <div class="bar"><i style="width:${pr.tot ? Math.round(100 * pr.resp / pr.tot) : 0}%"></i></div></div>
+      <div class="row"><button class="pri" data-act="abrirCad" data-id="${c.id}">${c.pos ? 'Continuar' : 'Abrir'}</button>
+      <button data-act="expCad" data-id="${c.id}">Exportar p/ resumir</button>
+      <button class="ghost" data-act="menuCad" data-id="${c.id}">⋯</button></div></div>`; };
+  const imp = cads.filter(c => c.tipo === 'importado'), per = cads.filter(c => c.tipo !== 'importado');
+  app().innerHTML = `<div class="row" style="margin-bottom:1rem">
+      <button class="pri" data-go="#/exportar">📤 Exportar assunto para resumir</button>
+      <button data-go="#/personalizado">➕ Caderno personalizado</button>
+      <button data-act="abrirErros">❌ Caderno de erros</button></div>
+    <h2>Cadernos importados</h2>${imp.map(card).join('') || '<p class="mut">Nenhum ainda. Use Importar.</p>'}
+    <h2>Cadernos personalizados</h2>${per.map(card).join('') || '<p class="mut">Nenhum ainda.</p>'}`;
+}
+
+/* ---------- Caderno personalizado ---------- */
+function arvore(nomeCampo, rotulo, marcados = new Set()){
+  return MATERIAS.map(m => `<details class="tree" ${m.assuntos.some(([c]) => marcados.has(c)) ? 'open' : ''}><summary>${esc(m.nome)}</summary>
+    ${m.assuntos.length > 1 ? `<label class="tl"><input type="checkbox" data-chg="todosMat" data-mat="${m.cod}" data-campo="${nomeCampo}"> <i>Todos desta matéria</i></label>` : ''}
+    ${m.assuntos.map(([cod]) => `<label class="tl"><input type="checkbox" name="${nomeCampo}" value="${cod}" data-mat="${m.cod}" data-chg="recontar" ${marcados.has(cod) ? 'checked' : ''}>
+      ${esc(nomeAssunto(cod))}${tagExtra(cod)} <small>${rotulo(cod)}</small></label>`).join('')}</details>`).join('');
+}
+function telaPersonalizado(params){
+  titulo('Novo caderno personalizado');
+  const pre = new Set(params.get('a') ? [params.get('a')] : []);
+  const bancas = [...new Set([...S.Q.values()].map(q => q.banca || '(sem banca)'))].sort();
+  const porAss = {}; for (const q of S.Q.values()) porAss[q.assunto] = (porAss[q.assunto] || 0) + 1;
+  app().innerHTML = `<div class="card">
+    <div class="field"><label class="t">Assuntos</label>${arvore('pa', c => (porAss[c] || 0) + ' q.', pre)}</div>
+    <div class="field"><label class="t">Bancas</label><div class="chips">${bancas.map(b => `<label><input type="checkbox" name="pb" value="${esc(b)}" checked data-chg="recontar"> ${esc(b)}</label>`).join('') || '<small>—</small>'}</div></div>
+    <div class="field"><label class="t">Tipo</label><div class="chips">
+      <label><input type="checkbox" name="pt" value="me" checked data-chg="recontar"> Múltipla escolha</label>
+      <label><input type="checkbox" name="pt" value="ce" checked data-chg="recontar"> Certo/Errado</label></div></div>
+    <div class="field"><label class="t">Filtro</label><div class="chips">
+      ${[['todas', 'Todas'], ['nao', 'Não resolvidas'], ['errei', 'Que errei'], ['marc', 'Marcadas para revisar']].map(([v, r], i) =>
+        `<label><input type="radio" name="pf" value="${v}" ${i ? '' : 'checked'} data-chg="recontar"> ${r}</label>`).join('')}</div></div>
+    <div class="field row"><label>Quantidade <input type="number" id="pq" value="20" min="1" style="width:6rem"></label>
+      <label><input type="radio" name="po" value="ale" checked> Aleatória</label><label><input type="radio" name="po" value="seq"> Sequencial</label></div>
+    <div class="field"><label class="t">Nome (opcional)</label><input type="text" id="pn" style="width:100%" placeholder="gerado automaticamente"></div>
+    <p id="pdisp" class="mut"></p>
+    <button class="pri" data-act="criarPers">Criar e abrir</button></div>`;
+  recontarPers();
+}
+function poolPers(){
+  const ass = new Set($$('input[name=pa]:checked').map(x => x.value));
+  const bancas = new Set($$('input[name=pb]:checked').map(x => x.value));
+  const filtro = $('input[name=pf]:checked')?.value || 'todas';
+  const tipos = new Set($$('input[name=pt]:checked').map(x => x.value));
+  let hojeExc = 0;
+  const pool = [...S.Q.values()].filter(q => {
+    if (!ass.has(q.assunto) || !bancas.has(q.banca || '(sem banca)') || !tipos.has(q.tipo || 'me')) return false;
+    const ts = tentativasDe(q.id);
+    if (filtro === 'nao' && ts.length) return false;
+    if (filtro === 'errei' && !ts.some(t => !acertou(t))) return false;
+    if (filtro === 'marc' && !q.revisar) return false;
+    if (tentativaHoje(q.id)){ hojeExc++; return false; }
+    return true; });
+  return {pool, hojeExc, ass};
+}
+function recontarPers(){ const el = $('#pdisp'); if (!el) return; const {pool, hojeExc} = poolPers();
+  el.textContent = `${pool.length} questões disponíveis${hojeExc ? ` (${hojeExc} respondidas hoje ficaram de fora)` : ''}.`; }
+
+/* ---------- Exportar assunto para resumir ---------- */
+let ultimosExports = [];
+function telaExportar(){
+  titulo('Exportar assunto para resumir');
+  const cont = {}; for (const q of S.Q.values()){ const c = cont[q.assunto] ||= {t: 0, s: 0}; c.t++; if (!resumoDe(q)) c.s++; }
+  app().innerHTML = `<div class="card"><p>Junta as questões de cada assunto, de <b>todos os cadernos</b>, sem repetir, e gera <b>um arquivo por assunto</b> para enviar ao Claude ou ao Gemini. O arquivo já leva as instruções do formato do resumo.</p>
+    <label class="row"><input type="checkbox" id="esr" checked> Só as que ainda não têm resumo</label></div>
+    ${arvore('ea', c => cont[c] ? `${cont[c].s} sem resumo / ${cont[c].t}` : '0')}
+    <div class="row" style="margin:1rem 0"><button class="pri" data-act="gerarExp">Gerar arquivos</button></div><div id="expres"></div>`;
+}
+
+/* ---------- Questão ---------- */
+const V = {cid: null, cad: null, q: null, sel: null, cortadas: new Set(), tent: null};
+function getCaderno(cid){
+  if (cid === 'erros'){ if (!S.virt.erros){ const {lista} = listaErros();
+      S.virt.erros = {id: 'erros', nome: 'Caderno de erros', virtual: true, itens: lista.map(qid => ({qid})), pos: 0, tempoMs: 0, pendMs: 0}; }
+    return S.virt.erros; }
+  if (cid.startsWith('q:')){ const q = qPorId(cid.slice(2));
+    return S.virt[cid] ||= {id: cid, nome: 'Questão avulsa', virtual: true, itens: q ? [{qid: q.id}] : [], pos: 0, tempoMs: 0, pendMs: 0}; }
+  return S.C.get(cid);
+}
+function telaQuestao(cid){
+  const cad = getCaderno(cid);
+  if (!cad){ titulo('Caderno'); app().innerHTML = '<p>Caderno não encontrado.</p>'; return; }
+  if (!cad.itens.length){ titulo(cad.nome); app().innerHTML = '<div class="card">Nenhuma questão neste caderno.</div>'; return; }
+  if (Timer.cad !== cad) Timer.iniciar(cad);
+  cad.pos = Math.max(0, Math.min(cad.pos || 0, cad.itens.length - 1));
+  titulo(cad.nome);
+  mostrarQuestao(cad);
+}
+function mostrarQuestao(cad){
+  const item = cad.itens[cad.pos], q = S.Q.get(S.alias.get(item.qid) || item.qid);
+  Object.assign(V, {cid: cad.id, cad, q, sel: null, cortadas: new Set(), tent: null});
+  if (!q){ app().innerHTML = `<div class="card">Esta questão foi apagada.</div>${navHtml(cad)}`; return; }
+  const a = ASSUNTOS[q.assunto], th = tentativaHoje(q.id), ua = ultimaAntesDeHoje(q.id);
+  V.tent = th;
+  const reclass = cad.tipo === 'importado' && !cad.alvo.includes(q.assunto);
+  const meta = [q.banca, q.ano, q.orgao, q.cargo].filter(Boolean).map(esc).join(' · ');
+  const hist = th ? `<div class="hist hoje">Você já respondeu esta questão hoje (${acertou(th) ? 'acertou' : 'errou'}). Ela volta a ficar disponível amanhã.</div>`
+    : ua ? `<div class="hist">Última vez: ${fmtDia(ua.dia)} · ${acertou(ua) ? 'acertou' : 'errou'} · ${tentativasDe(q.id).length} tentativa(s)</div>` : '';
+  app().innerHTML = `<div class="qwrap">
+    <div class="qmeta">${meta}${meta ? ' · ' : ''}<b>${esc(a.nome)}</b>${tagExtra(q.assunto)}${reclass ? '<span class="tag">reclassificada</span>' : ''}${q.tipo === 'ce' ? '<span class="tag">certo/errado</span>' : ''} · questão ${cad.pos + 1}/${cad.itens.length}</div>
+    <div class="qid">id ${esc(q.id)}${q.aliases?.length ? ' (também ' + q.aliases.map(esc).join(', ') + ')' : ''}</div>
+    <div class="qtools">
+      <button data-act="prev" aria-label="Anterior" ${cad.pos ? '' : 'disabled'}>◀</button>
+      <button class="star ${q.revisar ? 'on' : ''}" data-act="star" aria-label="Revisar depois">${q.revisar ? '★' : '☆'}</button>
+      <button class="pen ${Pen.ligado ? 'on' : ''}" data-act="pen">✎ Modo caneta</button>
+      <button data-act="rasc">🗒 Rascunho</button><span class="sp"></span>
+      <button data-act="next" aria-label="Próxima" ${cad.pos < cad.itens.length - 1 ? '' : 'disabled'}>▶</button></div>
+    <div id="penbar" ${Pen.ligado ? '' : 'hidden'}>
+      <button data-act="ptool" data-f="pen" data-c="tx" title="Caneta preta"><span class="sw" style="background:currentColor"></span></button>
+      <button data-act="ptool" data-f="pen" data-c="red" title="Caneta vermelha"><span class="sw" style="background:#d62828"></span></button>
+      <button data-act="ptool" data-f="pen" data-c="blue" title="Caneta azul"><span class="sw" style="background:#1d5fd1"></span></button>
+      <button data-act="ptool" data-f="hl" data-c="yel" title="Marca-texto amarelo"><span class="sw" style="background:rgba(255,214,0,.6)"></span>▮</button>
+      <button data-act="ptool" data-f="hl" data-c="grn" title="Marca-texto verde"><span class="sw" style="background:rgba(40,200,80,.5)"></span>▮</button>
+      <button data-act="ptool" data-f="eraser" data-c="" title="Borracha">⌫ Borracha</button>
+      <button data-act="pclear">Limpar tudo</button></div>
+    ${q.alerta ? `<div class="alerta">⚠️ ${esc(q.alerta)}</div>` : ''}
+    ${q.desatualizada ? '<div class="desat">ⓘ Questão possivelmente desatualizada.</div>' : ''}
+    ${hist}
+    <div class="area" id="area"><div class="enun">${esc(q.enunciado)}</div>
+      <div class="alts">${Object.entries(q.alternativas).map(([l, t]) => `<div class="alt" data-act="sel" data-l="${l}">
+        <span class="let">${l}</span><span class="txt">${esc(t)}</span>${q.tipo === 'ce' ? '' : `<button class="tes" data-act="tes" data-l="${l}" aria-label="Riscar">✂</button>`}</div>`).join('')}</div>
+      <canvas class="base"></canvas><canvas class="live"></canvas></div>
+    <div id="acao">${th ? '' : `<button class="pri" data-act="responder" style="width:100%;margin-top:1rem;min-height:52px" disabled>Responder</button>`}</div>
+    <div id="resBox"></div>
+    <div id="rascBox" hidden><label class="mut">Rascunho (não é salvo)</label><textarea></textarea></div>
+    ${navHtml(cad)}</div>`;
+  marcarFerramenta();
+  Pen.conectar($('#area'));
+  if (th) mostrarResultado();
+  salvarCaderno(cad);
+}
+function navHtml(cad){
+  const ult = cad.pos >= cad.itens.length - 1;
+  return `<div class="navb"><button data-act="prev" ${cad.pos ? '' : 'disabled'}>◀ Anterior</button>
+    <button class="${ult ? '' : 'pri'}" data-act="${ult ? 'fimCad' : 'next'}">${ult ? 'Concluir caderno' : 'Próxima ▶'}</button></div>`;
+}
+function marcarFerramenta(){ $$('#penbar [data-act=ptool]').forEach(b => b.classList.toggle('sel', b.dataset.f === Pen.ferramenta && (b.dataset.c === Pen.cor || Pen.ferramenta === 'eraser'))); }
+/** Mostra certo/errado sem redesenhar a tela (as marcações da caneta continuam). */
+function mostrarResultado(){
+  const q = V.q, t = V.tent, g = gab(q), ok = t.resposta === g;
+  $$('.alt').forEach(el => { const l = el.dataset.l; el.classList.remove('sel', 'ok', 'err');
+    if (l === g) el.classList.add('ok'); else if (l === t.resposta) el.classList.add('err'); });
+  const corr = q.gabaritoManual ? `<div class="sub">Gabarito corrigido manualmente (original: ${esc(q.gabarito)}).</div>` : '';
+  $('#acao').innerHTML = `<div class="res ${ok ? 'ok' : 'err'}">${ok ? '✓ Certo!' : `✗ Errado — você marcou ${esc(t.resposta)}; gabarito: ${esc(g)}`}${corr}</div>
+    <div class="row"><button class="ghost" data-act="corrigir">✎ Corrigir gabarito</button></div>`;
+  const r = resumoDe(q);
+  $('#resBox').innerHTML = r ? htmlResumo(r, q) : '<p class="mut">Sem resumo para esta questão ainda.</p>';
+}
+async function responder(){
+  if (!V.sel || V.tent || !V.q) return;
+  if (tentativaHoje(V.q.id)){ toast('Já respondida hoje'); return; }
+  const t = {qid: V.q.id, dia: hoje(), ts: Date.now(), resposta: V.sel, tempoMs: Timer.retirarPendente(), cadernoId: V.cad.id};
+  S.T.push(t); if (!S.TporQ.has(t.qid)) S.TporQ.set(t.qid, []); S.TporQ.get(t.qid).push(t);
+  await DB.gravar('tentativas', t); await salvarCaderno(V.cad);
+  V.tent = t; mostrarResultado();
+}
+function irPara(delta){ const c = V.cad; if (!c) return; const n = c.pos + delta;
+  if (n < 0 || n >= c.itens.length) return; c.pos = n; mostrarQuestao(c); window.scrollTo(0, 0); }
+
+/* ---------- Caderno de resumos ---------- */
+function telaResumos(params){
+  titulo('Caderno de resumos');
+  const fc = params.get('c') || '', fm = params.get('m') || '', fa = params.get('a') || '', so = params.get('o') === '1';
+  const ord = ordemGlobal(), cad = fc ? S.C.get(fc) : null;
+  let lista = [...S.R.values()].map(r => ({r, q: qPorId(r.qid)}));
+  const orfaos = lista.filter(x => !x.q); lista = lista.filter(x => x.q);
+  if (cad){ const pos = new Map(cad.itens.map((it, i) => [it.qid, i])); lista = lista.filter(x => pos.has(x.q.id)).sort((a, b) => pos.get(a.q.id) - pos.get(b.q.id)); }
+  else lista.sort((a, b) => (ASSUNTOS[a.q.assunto].ordem - ASSUNTOS[b.q.assunto].ordem) || (ord.get(a.q.id) - ord.get(b.q.id)));
+  if (fm) lista = lista.filter(x => ASSUNTOS[x.q.assunto].materiaCod === fm);
+  if (fa) lista = lista.filter(x => x.q.assunto === fa);
+  const opt = (v, r, s) => `<option value="${esc(v)}" ${v === s ? 'selected' : ''}>${esc(r)}</option>`;
+  const itens = (so ? orfaos : lista).slice(0, 400).map(({r, q}) => `<div>${q ? `<div class="spread"><small><b>${esc(nomeAssunto(q.assunto))}</b> · ${[q.banca, q.ano].filter(Boolean).join(' · ')}</small>
+      <button class="ghost" data-act="abrirQ" data-id="${esc(q.id)}">Abrir questão ↗</button></div>` : ''}${htmlResumo(r, q, true)}</div>`).join('');
+  const total = so ? orfaos.length : lista.length;
+  app().innerHTML = `<div class="card row">
+      <select data-chg="filtroRes" id="fc"><option value="">Todos os cadernos</option>${[...S.C.values()].map(c => opt(c.id, c.nome, fc)).join('')}</select>
+      <select data-chg="filtroRes" id="fm"><option value="">Todas as matérias</option>${MATERIAS.map(m => opt(m.cod, m.nome, fm)).join('')}</select>
+      <select data-chg="filtroRes" id="fa"><option value="">Todos os assuntos</option>${Object.values(ASSUNTOS).filter(a => !fm || a.materiaCod === fm).map(a => opt(a.cod, a.nome, fa)).join('')}</select>
+      <label><input type="checkbox" id="fo" data-chg="filtroRes" ${so ? 'checked' : ''}> Só sem questão (${orfaos.length})</label></div>
+    <p class="mut">${total} resumo(s)${total > 400 ? ' — mostrando os 400 primeiros; use os filtros' : ''}.</p>${itens || '<p class="mut">Nada aqui.</p>'}`;
+}
+
+/* ---------- Hoje ---------- */
+function linhasDoDia(d){
+  const g = new Map();
+  for (const t of S.T){ if (t.dia !== d) continue; const q = S.Q.get(t.qid); if (!q) continue;
+    const ap = aprovado(q.assunto), k = ap.materia + '|' + (ap.assunto || '');
+    const o = g.get(k) || {ap, ordem: ASSUNTOS[q.assunto].ordem, n: 0, ac: 0, tempo: 0};
+    o.n++; if (acertou(t)) o.ac++; o.tempo += t.tempoMs || 0; o.ordem = Math.min(o.ordem, ASSUNTOS[q.assunto].ordem); g.set(k, o); }
+  return [...g.values()].sort((a, b) => a.ordem - b.ordem);
+}
+function textoDoDia(d){
+  const ls = linhasDoDia(d); if (!ls.length) return `Estudos de ${fmtDia(d)}: nenhuma questão.`;
+  let n = 0, ac = 0, tp = 0;
+  const corpo = ls.map(o => { n += o.n; ac += o.ac; tp += o.tempo;
+    return `• ${o.ap.materia}${o.ap.assunto ? ' › ' + o.ap.assunto : ''} — ${pl(o.n, 'questão', 'questões')} · ${pl(o.ac, 'acerto', 'acertos')} · ${pl(o.n - o.ac, 'erro', 'erros')} · ${fmtMin(o.tempo)}`; }).join('\n');
+  return `Estudos de ${fmtDia(d)}\n${corpo}\nTotal: ${pl(n, 'questão', 'questões')} · ${pl(ac, 'acerto', 'acertos')} · ${pl(n - ac, 'erro', 'erros')} · ${fmtMin(tp)}`;
+}
+function telaHoje(d){
+  titulo('Hoje — para o Aprovado');
+  const ls = linhasDoDia(d); let n = 0, ac = 0, tp = 0; ls.forEach(o => { n += o.n; ac += o.ac; tp += o.tempo; });
+  app().innerHTML = `<div class="card spread"><button data-go="#/hoje?d=${somaDias(d, -1)}">◀</button>
+      <b>${fmtDia(d)}${d === hoje() ? ' (hoje)' : ''}</b><button data-go="#/hoje?d=${somaDias(d, 1)}" ${d >= hoje() ? 'disabled' : ''}>▶</button></div>
+    <div class="card">${ls.length ? `<table><tr><th>Matéria › Assunto (como no Aprovado)</th><th class="n">Feitas</th><th class="n">Acertos</th><th class="n">Erros</th><th class="n">Tempo</th></tr>
+      ${ls.map(o => `<tr><td><b>${esc(o.ap.materia)}</b>${o.ap.assunto ? '<br>' + esc(o.ap.assunto) : ''}</td><td class="n">${o.n}</td><td class="n">${o.ac}</td><td class="n">${o.n - o.ac}</td><td class="n">${fmtMin(o.tempo)}</td></tr>`).join('')}
+      <tr><td><b>Total</b></td><td class="n"><b>${n}</b></td><td class="n"><b>${ac}</b></td><td class="n"><b>${n - ac}</b></td><td class="n"><b>${fmtMin(tp)}</b></td></tr></table>` : '<p class="mut">Nenhuma questão respondida neste dia.</p>'}</div>
+    <button class="pri" data-act="copiarDia" data-d="${d}">📋 Copiar resumo do dia</button>`;
+}
+
+/* ---------- Importar ---------- */
+function telaImportar(aba){
+  titulo('Importar');
+  const tabs = `<div class="tabs">${[['questoes', 'Questões (JSON)'], ['resumos', 'Resumos (texto)'], ['gerenciar', 'Gerenciar']].map(([k, r]) =>
+    `<button class="${aba === k ? 'on' : ''}" data-go="#/importar/${k}">${r}</button>`).join('')}</div>`;
+  if (aba === 'gerenciar') return telaGerenciar(tabs);
+  const q = aba === 'questoes';
+  app().innerHTML = tabs + `<div class="card">
+    <div class="field"><label class="t">${q ? 'Arquivos .json (pode escolher vários)' : 'Arquivos .md / .txt (pode escolher vários)'}</label>
+      <input type="file" id="arq" multiple accept="${q ? '.json,application/json,text/plain' : '.md,.txt,text/plain,text/markdown'}"></div>
+    <div class="field"><label class="t">…ou cole aqui ${q ? '(um ou vários blocos JSON, pode vir texto junto)' : '(uma ou várias respostas em sequência)'}</label>
+      <textarea id="txt" placeholder="${q ? '{ &quot;formato&quot;: &quot;ima-questoes-v2&quot;, … }' : 'ASSUNTO: …&#10;**[id] – Gabarito: X**&#10;**Tema**&#10;1. …'}"></textarea></div>
+    <button class="pri" data-act="${q ? 'impQ' : 'impR'}">Importar</button></div>
+    <div class="card rep" id="rep" hidden></div>`;
+}
+async function fontesDaTela(){
+  const fontes = [];
+  for (const f of $('#arq').files) fontes.push({nome: f.name, texto: await lerArquivo(f)});
+  const t = $('#txt').value; if (t.trim()) fontes.push({nome: 'texto colado', texto: t});
+  return fontes;
+}
+function telaGerenciar(tabs){
+  const cads = [...S.C.values()].filter(c => c.tipo === 'importado').sort((a, b) => b.criadoEm - a.criadoEm);
+  app().innerHTML = tabs + (cads.map(c => `<div class="card"><div class="spread"><b>${esc(c.nome)}</b>
+      <button class="danger" data-act="delCad" data-id="${c.id}">Apagar caderno</button></div>
+      <small>${c.itens.length} questões</small>
+      <table style="margin-top:.5rem">${Object.entries(c.lotes).sort((a, b) => a[0] - b[0]).map(([n, l]) => `<tr><td>Lote ${n}${c.totalLotes ? '/' + c.totalLotes : ''}</td>
+        <td><small>${l.qtd} questões · ${new Date(l.em).toLocaleDateString('pt-BR')} · ${esc(l.arquivo)}</small></td>
+        <td class="n"><button class="danger" data-act="delLote" data-id="${c.id}" data-l="${n}">Apagar lote</button></td></tr>`).join('')}</table></div>`).join('')
+    || '<p class="mut">Nenhum caderno importado.</p>');
+}
+/** Apaga questões que não estejam em nenhum outro caderno (com o histórico delas). */
+async function apagarQuestoesSoltas(qids, excetoCad){
+  const usadas = new Set(); for (const c of S.C.values()) if (c.id !== excetoCad) c.itens.forEach(i => usadas.add(i.qid));
+  const apagar = qids.filter(id => !usadas.has(id));
+  const tApagar = S.T.filter(t => apagar.includes(t.qid));
+  apagar.forEach(id => S.Q.delete(id));
+  S.T = S.T.filter(t => !apagar.includes(t.qid));
+  await DB.apagar('questoes', apagar); await DB.apagar('tentativas', tApagar.map(t => t.id).filter(x => x != null));
+  reindexar(); return apagar.length;
+}
+
+/* ---------- Backup ---------- */
+async function telaBackup(){
+  titulo('Backup');
+  const ub = S.meta.ultimoBackup;
+  let uso = ''; try { const e = await navigator.storage.estimate(); uso = `${(e.usage / 1048576).toFixed(1)} MB usados`; } catch {}
+  app().innerHTML = `<div class="card"><p>Último backup: <b>${ub ? new Date(ub).toLocaleString('pt-BR') : 'nunca'}</b></p>
+      <p class="mut">Armazenamento ${S.persist ? '<b style="color:var(--ok)">persistente ✓</b>' : '<b style="color:var(--warn)">não persistente</b> — o navegador pode apagar em caso de pouco espaço; instale o app e faça backups'}. ${uso}</p>
+      <p class="mut">${S.Q.size} questões · ${S.C.size} cadernos · ${S.T.length} respostas · ${S.R.size} resumos</p>
+      <button class="pri" data-act="bkExp">💾 Exportar backup</button></div>
+    <div class="card"><h3>Restaurar</h3><p class="mut">Substitui <b>todos</b> os dados atuais pelos do arquivo.</p>
+      <input type="file" id="bkf" accept=".json,application/json" data-chg="bkRest"></div>`;
+}
+
+/* ---------- Ajuda ---------- */
+function telaAjuda(){
+  titulo('Ajuda');
+  app().innerHTML = `<div class="card help">
+  <h3>Fluxo</h3><ol>
+    <li>Monte o caderno de questões em <b>PDF</b>.</li>
+    <li>O <b>Gemini</b> converte em <b>JSON</b> (lotes de 25, formato <code>ima-questoes-v2</code>).</li>
+    <li>Aqui: <b>Importar → Questões</b> (arquivos ou colar). Lotes do mesmo caderno se juntam sozinhos e o relatório mostra os que faltam.</li>
+    <li><b>Cadernos → Exportar assunto para resumir</b>: gera um arquivo por assunto (só as questões sem resumo) com as instruções para a IA.</li>
+    <li>Envie ao Claude/Gemini e <b>importe o resumo</b> em Importar → Resumos. Eles se ligam pelo <b>id</b> da questão.</li></ol>
+  <h3>Regras do dia</h3><p>Uma questão só pode ser respondida <b>uma vez por dia</b>. Se ela aparecer de novo, o app avisa e não deixa responder; amanhã ela volta. Cadernos novos e o caderno de erros já deixam de fora as respondidas hoje.</p>
+  <h3>Gabarito</h3><p>Depois de responder, use <b>Corrigir gabarito</b> para trocar a letra. Estatísticas e o painel Hoje são recalculados. Se o resumo discordar do gabarito, aparece ⚠️ com o atalho para usar a letra do resumo.</p>
+  <h3>Cronômetro</h3><p>Conta o tempo do caderno; cada questão respondida recebe o tempo desde a resposta anterior, que vai para o assunto dela. Pausa sozinho quando você sai do app.</p>
+  <h3>Modo caneta</h3><p>Ligue em <b>✎ Modo caneta</b>. Com a caneta Xiaomi, só a caneta desenha e o dedo rola (a palma é ignorada). Com caneta comum/dedo, um dedo desenha e dois dedos rolam. As marcações <b>não são salvas</b>: somem ao trocar de questão ou girar a tela.</p>
+  <h3>Backup</h3><p>Faça <b>Backup</b> toda semana (o app lembra após 7 dias). O arquivo vai para Downloads; guarde uma cópia no Drive. Para restaurar em outro aparelho, use Backup → Restaurar.</p></div>`;
+}
+
+/* ---------------------------------------------------------------------
+   11. AÇÕES E INICIALIZAÇÃO
+   --------------------------------------------------------------------- */
+const ACOES = {
+  back(){ if (navs > 0) history.back(); else ir('#/'); },
+  theme(){ const atual = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = atual; try { localStorage.setItem('tema', atual); } catch {} },
+  fontUp(){ mudaFonte(1); }, fontDown(){ mudaFonte(-1); },
+  timer(){ Timer.alternar(); },
+  abrirErros(){ S.virt.erros = null; const c = getCaderno('erros'); if (!c.itens.length){ toast('Nenhuma questão para refazer agora'); return; } ir('#/q/erros'); },
+  abrirCad(el){ ir('#/q/' + el.dataset.id); },
+  abrirQ(el){ delete S.virt['q:' + el.dataset.id]; ir('#/q/' + encodeURIComponent('q:' + el.dataset.id)); },
+  expCad(el){ exportarCaderno(S.C.get(el.dataset.id)); },
+  async menuCad(el){ const c = S.C.get(el.dataset.id);
+    const v = await modal(`<h3>${esc(c.nome)}</h3>`, [{rot: 'Recomeçar do início', val: 'zero'}, ...(c.tipo !== 'importado' ? [{rot: 'Excluir caderno', val: 'del', cls: 'danger'}] : []), {rot: 'Fechar', val: null}]);
+    if (v === 'zero'){ c.pos = 0; await salvarCaderno(c); toast('Volta para a 1ª questão'); telaCadernos(); }
+    if (v === 'del' && await confirmar('Excluir este caderno personalizado? (As questões e o histórico continuam.)', 'Excluir')){ S.C.delete(c.id); await DB.apagar('cadernos', c.id); telaCadernos(); } },
+  /* questão */
+  sel(el){ if (V.tent) return; V.sel = el.dataset.l; $$('.alt').forEach(a => a.classList.toggle('sel', a.dataset.l === V.sel)); const b = $('[data-act=responder]'); if (b) b.disabled = false; },
+  tes(el, e){ e.stopPropagation(); const l = el.dataset.l; V.cortadas.has(l) ? V.cortadas.delete(l) : V.cortadas.add(l); el.closest('.alt').classList.toggle('cut', V.cortadas.has(l)); },
+  responder(){ responder(); },
+  prev(){ irPara(-1); }, next(){ irPara(1); },
+  fimCad(){ toast('Caderno concluído!'); ir(V.cad?.virtual ? '#/' : '#/cadernos'); },
+  async star(el){ const q = V.q; q.revisar = !q.revisar; await salvarQuestao(q); el.classList.toggle('on', q.revisar); el.textContent = q.revisar ? '★' : '☆'; },
+  pen(){ Pen.ligado = !Pen.ligado; Pen.aplicarModo(); },
+  ptool(el){ Pen.ferramenta = el.dataset.f; if (el.dataset.c) Pen.cor = el.dataset.c; marcarFerramenta(); },
+  pclear(){ Pen.limpar(); },
+  rasc(){ const b = $('#rascBox'); b.hidden = !b.hidden; if (!b.hidden) b.querySelector('textarea').focus(); },
+  async corrigir(){ const q = V.q;
+    const v = await modal(`<h3>Corrigir gabarito</h3><p>Gabarito original: <b>${esc(q.gabarito)}</b>${q.gabaritoManual ? ` · corrigido para <b>${esc(q.gabaritoManual)}</b>` : ''}</p><p>Escolha a letra correta:</p>`,
+      [...Object.keys(q.alternativas).map(l => ({rot: l, val: l, cls: l === gab(q) ? 'pri' : ''})), ...(q.gabaritoManual ? [{rot: 'Voltar ao original', val: 'orig'}] : []), {rot: 'Cancelar', val: null}]);
+    if (!v) return; q.gabaritoManual = (v === 'orig' || v === q.gabarito) ? null : v; await salvarQuestao(q); mostrarResultado(); toast('Gabarito atualizado'); },
+  async usarResumo(el){ const q = qPorId(el.dataset.id), r = resumoDe(q); if (!q || !r) return;
+    q.gabaritoManual = r.gabarito === q.gabarito ? null : r.gabarito; await salvarQuestao(q);
+    if (V.q && V.q.id === q.id && V.tent) mostrarResultado(); else render(); toast('Gabarito atualizado para ' + r.gabarito); },
+  async ref(el){ const id = el.dataset.id, q = qPorId(id), r = q ? resumoDe(q) : S.R.get(id);
+    const v = await modal(`<h3>Resumo [${esc(id)}]</h3>${q ? `<p class="mut">${esc(nomeAssunto(q.assunto))} · ${[q.banca, q.ano].filter(Boolean).join(' · ')}</p>` : ''}
+      ${r ? htmlResumo(r, q, false) : '<p class="mut">Esta questão ainda não tem resumo.</p>'}`,
+      [...(q ? [{rot: 'Abrir questão', val: 'abrir'}] : []), {rot: 'Fechar', val: null, cls: 'pri'}]);
+    if (v === 'abrir'){ delete S.virt['q:' + q.id]; ir('#/q/' + encodeURIComponent('q:' + q.id)); } },
+  /* personalizado e exportação */
+  criarPers(){ const {pool, ass} = poolPers(); if (!pool.length){ toast('Nenhuma questão com esses filtros'); return; }
+    const n = Math.max(1, parseInt($('#pq').value, 10) || 20), seq = $('input[name=po]:checked').value === 'seq', ord = ordemGlobal();
+    const sel = seq ? pool.sort((a, b) => ord.get(a.id) - ord.get(b.id)) : embaralhar(pool);
+    const nomes = [...ass].map(nomeAssunto); const d = new Date();
+    const c = {id: novoId('P'), tipo: 'personalizado', nome: $('#pn').value.trim() || `Personalizado · ${nomes.length > 2 ? nomes.length + ' assuntos' : nomes.join(' + ')} · ${pad(d.getDate())}/${pad(d.getMonth()+1)}`,
+      alvo: [...ass], itens: sel.slice(0, n).map(q => ({qid: q.id})), pos: 0, tempoMs: 0, pendMs: 0, criadoEm: Date.now()};
+    S.C.set(c.id, c); salvarCaderno(c).then(() => ir('#/q/' + c.id)); },
+  async gerarExp(){ const cods = $$('input[name=ea]:checked').map(x => x.value); if (!cods.length){ toast('Marque ao menos um assunto'); return; }
+    const so = $('#esr').checked; ultimosExports = cods.map(c => montarExportAssunto(c, so));
+    $('#expres').innerHTML = `<div class="card">${ultimosExports.map((x, i) => `<div class="spread" style="padding:.35rem 0;border-bottom:1px solid var(--bd)"><span>${esc(nomeAssunto(x.cod))} <small>(${x.qtd} questões)</small></span>
+      <span class="row"><button data-act="baixarExp" data-i="${i}" ${x.qtd ? '' : 'disabled'}>Baixar</button><button data-act="copiarExp" data-i="${i}" ${x.qtd ? '' : 'disabled'}>Copiar</button></span></div>`).join('')}</div>`;
+    for (const x of ultimosExports.filter(x => x.qtd)){ baixar(x.nomeArq, x.texto); await new Promise(r => setTimeout(r, 400)); } },
+  baixarExp(el){ const x = ultimosExports[+el.dataset.i]; baixar(x.nomeArq, x.texto); },
+  copiarExp(el){ copiar(ultimosExports[+el.dataset.i].texto); },
+  /* importar */
+  async impQ(){ const f = await fontesDaTela(); if (!f.length){ toast('Escolha arquivos ou cole o JSON'); return; }
+    const rel = await importarQuestoes(f); const r = $('#rep'); r.hidden = false; r.innerHTML = htmlRelQuestoes(rel); $('#txt').value = ''; $('#arq').value = ''; },
+  async impR(){ const f = await fontesDaTela(); if (!f.length){ toast('Escolha arquivos ou cole os resumos'); return; }
+    const rel = await importarResumos(f); const r = $('#rep'); r.hidden = false; r.innerHTML = htmlRelResumos(rel); $('#txt').value = ''; $('#arq').value = ''; },
+  async delCad(el){ const c = S.C.get(el.dataset.id);
+    const v = await modal(`<h3>Apagar caderno</h3><p><b>${esc(c.nome)}</b> (${c.itens.length} questões)</p><p class="mut">“Com as questões” apaga também as questões que não estão em outro caderno, com o histórico delas.</p>`,
+      [{rot: 'Cancelar', val: null}, {rot: 'Só o caderno', val: 'cad', cls: 'danger'}, {rot: 'Caderno e questões', val: 'tudo', cls: 'danger'}]);
+    if (!v) return; let n = 0; if (v === 'tudo') n = await apagarQuestoesSoltas(c.itens.map(i => i.qid), c.id);
+    S.C.delete(c.id); await DB.apagar('cadernos', c.id); toast(`Caderno apagado${v === 'tudo' ? ` · ${n} questões removidas` : ''}`); render(); },
+  async delLote(el){ const c = S.C.get(el.dataset.id), n = +el.dataset.l, qids = c.itens.filter(i => i.lote === n).map(i => i.qid);
+    const v = await modal(`<h3>Apagar lote ${n}</h3><p>${esc(c.nome)} — ${qids.length} questões</p>`,
+      [{rot: 'Cancelar', val: null}, {rot: 'Só tirar do caderno', val: 'cad', cls: 'danger'}, {rot: 'Lote e questões', val: 'tudo', cls: 'danger'}]);
+    if (!v) return; c.itens = c.itens.filter(i => i.lote !== n); delete c.lotes[n]; c.pos = Math.min(c.pos, Math.max(0, c.itens.length - 1));
+    await salvarCaderno(c); if (v === 'tudo') await apagarQuestoesSoltas(qids); toast('Lote apagado'); render(); },
+  /* hoje e backup */
+  copiarDia(el){ copiar(textoDoDia(el.dataset.d)); },
+  async bkExp(){ const d = hoje(); baixar(`backup-questoes-ima-${d}.json`, gerarBackup()); await salvarMeta('ultimoBackup', new Date().toISOString()); toast('Backup gerado'); telaBackup(); },
+};
+const MUDANCAS = {
+  todosMat(el){ $$(`input[name=${el.dataset.campo}][data-mat=${el.dataset.mat}]`).forEach(x => { x.checked = el.checked; }); recontarPers(); },
+  recontar(){ recontarPers(); },
+  filtroRes(){ const p = new URLSearchParams(); const c = $('#fc').value, m = $('#fm').value, a = $('#fa').value;
+    if (c) p.set('c', c); if (m) p.set('m', m); if (a && (!m || ASSUNTOS[a].materiaCod === m)) p.set('a', a); if ($('#fo').checked) p.set('o', '1');
+    history.replaceState(null, '', '#/resumos?' + p); render(); },
+  async bkRest(el){ const f = el.files[0]; if (!f) return;
+    let d; try { d = JSON.parse(await lerArquivo(f)); } catch { toast('Arquivo inválido'); return; }
+    if (d.formato !== 'ima-backup-v1'){ toast('Não é um backup deste app'); return; }
+    if (!await confirmar(`Restaurar o backup de ${new Date(d.geradoEm).toLocaleString('pt-BR')}?<br>${d.questoes.length} questões · ${d.tentativas.length} respostas · ${d.resumos.length} resumos.<br><b>Os dados atuais serão substituídos.</b>`, 'Restaurar')) return;
+    await DB.limparTudo();
+    await DB.gravar('questoes', d.questoes); await DB.gravar('cadernos', d.cadernos); await DB.gravar('tentativas', d.tentativas);
+    await DB.gravar('resumos', d.resumos); await DB.gravar('meta', d.meta || []);
+    await carregarTudo(); S.virt = {}; toast('Backup restaurado'); ir('#/'); render(); },
+};
+document.addEventListener('click', e => {
+  const go = e.target.closest('[data-go]'); if (go && !go.disabled){ ir(go.dataset.go); return; }
+  const el = e.target.closest('[data-act]'); if (!el || el.disabled) return;
+  const f = ACOES[el.dataset.act]; if (f) f(el, e);
+});
+document.addEventListener('change', e => { const el = e.target.closest('[data-chg]'); if (el && MUDANCAS[el.dataset.chg]) MUDANCAS[el.dataset.chg](el, e); });
+function mudaFonte(d){ const atual = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fs')) || 17;
+  const n = Math.max(13, Math.min(28, atual + d)); document.documentElement.style.setProperty('--fs', n + 'px'); try { localStorage.setItem('fonte', n); } catch {} }
+
+async function iniciar(){
+  // preferências visuais (claro/escuro e tamanho da fonte)
+  let tema = null, fonte = null; try { tema = localStorage.getItem('tema'); fonte = localStorage.getItem('fonte'); } catch {}
+  document.documentElement.dataset.theme = tema || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  if (fonte) document.documentElement.style.setProperty('--fs', fonte + 'px');
+  try { await DB.abrir(); await carregarTudo(); }
+  catch (e){ app().innerHTML = `<div class="card"><b>Não foi possível abrir o banco de dados.</b><p>${esc(e?.message || e)}</p></div>`; return; }
+  // pede armazenamento persistente (o navegador só apaga se o usuário mandar)
+  try { S.persist = await navigator.storage?.persisted?.() || await navigator.storage?.persist?.() || false; } catch { S.persist = false; }
+  // funciona offline quando servido por https (GitHub Pages)
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+  render();
+}
+iniciar();
+</script>
+</body>
+</html>
