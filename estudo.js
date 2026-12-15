@@ -1,0 +1,303 @@
+/* ===== Etapa 2: registro de estudo, revisões, ciclo e acompanhamento ===== */
+const TIPOS=['leitura de apostila','áudio','videoaula','exercícios','flashcards','lei seca','revisão','simulado','mapa mental','resumo próprio','correção de erros'];
+const TEORIA=new Set(['leitura de apostila','áudio','videoaula','lei seca','mapa mental','resumo próprio']);
+const SEMANA=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+const PLANO_PADRAO={horas:[0,0,0,0,0,0,0],intervalos:[1,7,30],diaFixo:-1,encurtar:true,bloco:60,posCiclo:0};
+const plano=()=>({...PLANO_PADRAO,...D.plano});
+const salvarPlano=async d=>{ D.plano={...plano(),...d}; await gravar('config',{chave:'plano',valor:D.plano}); };
+
+/* ----- Datas (sempre no horário do tablet) ----- */
+const dataDe=s=>new Date(s+'T12:00');
+const somarDias=(s,n)=>{ const d=dataDe(s); d.setDate(d.getDate()+n); return hoje(d); };
+const br=s=>dataDe(s).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
+const inicioSemana=s=>somarDias(s,-((dataDe(s).getDay()+6)%7));   // semana começa na segunda
+const dur=s=>{ s=Math.round(s); const h=Math.floor(s/3600), m=Math.floor(s%3600/60); return h?`${h}h ${String(m).padStart(2,'0')}min`:m?`${m}min`:`${s}s`; };
+const pct=(a,t)=>t?Math.round(a*100/t):null;
+const nomeCurto=a=>ASSUNTOS[a]?.nome||'Sem assunto';
+
+/* ----- Números de um período ----- */
+function resumoPeriodo(de,ate){
+  const r={seg:0,q:0,ac:0,revisoes:0,ass:new Map(),tipos:new Map()};
+  const item=a=>{ if(!r.ass.has(a)) r.ass.set(a,{seg:0,q:0,ac:0}); return r.ass.get(a); };
+  const somaTempo=(a,tipo,s)=>{ if(!s) return; r.seg+=s; item(a).seg+=s; r.tipos.set(tipo,(r.tipos.get(tipo)||0)+s); };
+  const dentro=d=>d>=de&&d<=ate;
+  for(const t of D.tempos) if(dentro(t.data)) somaTempo(t.assunto,t.caderno==='simulado'?'simulado':'questões no app',t.seg);
+  for(const e of D.estudos) if(dentro(e.data)){ somaTempo(e.assunto,e.tipo,e.seg); if(e.exercicios){ r.q+=e.exercicios; r.ac+=e.acertos; const i=item(e.assunto); i.q+=e.exercicios; i.ac+=e.acertos; } else item(e.assunto); }
+  for(const x of D.a){ const q=D.q.get(x.qid); if(!q||!dentro(hoje(new Date(x.data)))) continue; const i=item(q.assunto), c=acertou(x)?1:0; r.q++; r.ac+=c; i.q++; i.ac+=c; }
+  r.revisoes=D.revisoes.filter(v=>v.feitaEm&&dentro(v.feitaEm)).length;
+  return r;
+}
+/* Situação de cada assunto desde o começo (questões: vale a última resposta) */
+function porAssunto(){
+  const m=new Map(Object.keys(ASSUNTOS).map(a=>[a,{seg:0,q:0,ac:0,teoria:0,exer:0,revisao:0,ultimo:''}]));
+  const marcar=(a,d)=>{ const o=m.get(a); if(o&&d>o.ultimo) o.ultimo=d; };
+  for(const t of D.tempos){ const o=m.get(t.assunto); if(o){ o.seg+=t.seg; marcar(t.assunto,t.data); } }
+  for(const e of D.estudos){ const o=m.get(e.assunto); if(!o) continue; o.seg+=e.seg; marcar(e.assunto,e.data);
+    if(TEORIA.has(e.tipo)) o.teoria++; if(e.exercicios||e.tipo==='exercícios'||e.tipo==='simulado') o.exer++; if(e.tipo==='revisão') o.revisao++;
+    o.q+=e.exercicios; o.ac+=e.acertos; }
+  for(const x of D.ultima.values()){ const q=D.q.get(x.qid), o=q&&m.get(q.assunto); if(!o) continue; o.exer++; o.q++; o.ac+=acertou(x)?1:0; marcar(q.assunto,hoje(new Date(x.data))); }
+  for(const v of D.revisoes) if(v.feitaEm){ const o=m.get(v.assunto); if(o) o.revisao++; }
+  return m;
+}
+
+/* ----- Revisões ----- */
+const pendentes=()=>D.revisoes.filter(v=>!v.feitaEm).sort((a,b)=>a.data.localeCompare(b.data)||a.dias-b.dias);
+function dataRevisao(base,dias){
+  const p=plano(); let d=somarDias(base,dias);
+  // dia fixo: a primeira revisão fica na data normal; as demais vão para o próximo dia escolhido
+  if(p.diaFixo>=0 && dias>1) d=somarDias(d,(p.diaFixo-dataDe(d).getDay()+7)%7);
+  return d;
+}
+async function agendar(assunto,base){
+  if(pendentes().some(v=>v.assunto===assunto)) return 0;     // já tem revisões marcadas
+  const l=plano().intervalos;
+  for(const dias of l){ const v={assunto,base,dias,data:dataRevisao(base,dias),feitaEm:null}; v.n=await gravar('revisoes',v); D.revisoes.push(v); }
+  return l.length;
+}
+async function concluirRevisao(v,quando,ex=0,ac=0){
+  v.feitaEm=quando; await gravar('revisoes',v);
+  if(!plano().encurtar) return '';
+  // acerto do dia no assunto: questões do app + as informadas agora
+  const dia=resumoPeriodo(quando,quando).ass.get(v.assunto)||{q:0,ac:0};
+  const q=Math.max(dia.q,ex), c=dia.q>=ex?dia.ac:ac, p=pct(c,q);
+  if(p===null||p>=60) return '';
+  const prox=pendentes().find(x=>x.assunto===v.assunto);
+  if(!prox) return '';
+  const nova=somarDias(quando,Math.max(1,Math.floor(prox.dias/2)));
+  if(nova>=prox.data) return '';
+  prox.data=nova; await gravar('revisoes',prox);
+  return ` Acerto de ${p}%: próxima revisão antecipada para ${br(nova)}.`;
+}
+
+/* ----- Ciclo e sugestão ----- */
+function pesos(){
+  const outras=MATERIAS.slice(4).reduce((s,m)=>s+m[2].length,0);
+  return MATERIAS.map(([nome,,l],i)=>({nome,lista:l.map(x=>x[0]),peso:i<4?6:36*l.length/outras}));
+}
+function ciclo(){
+  const d=porAssunto();
+  const ms=pesos().map(m=>{ const q=m.lista.reduce((s,a)=>s+d.get(a).q,0), ac=m.lista.reduce((s,a)=>s+d.get(a).ac,0), p=pct(ac,q);
+    return {...m,p,w:m.peso*(p===null?1:p<50?1.5:p<70?1.2:1),atual:0}; });
+  const total=ms.reduce((s,m)=>s+m.w,0), seq=[];
+  for(let i=0;i<16;i++){   // alterna as matérias na proporção dos pesos
+    ms.forEach(m=>m.atual+=m.w); const x=ms.reduce((a,b)=>b.atual>a.atual?b:a); x.atual-=total; seq.push(x); }
+  return seq;
+}
+function assuntoDaVez(lista,d=porAssunto()){
+  return [...lista].sort((a,b)=>{ const x=d.get(a),y=d.get(b);
+    return (x.ultimo?1:0)-(y.ultimo?1:0) || (pct(x.ac,x.q)??101)-(pct(y.ac,y.q)??101) || x.ultimo.localeCompare(y.ultimo) || ASSUNTOS[a].ordem-ASSUNTOS[b].ordem; })[0];
+}
+function sugestao(){
+  const h=hoje(), rev=pendentes().filter(v=>v.data<=h);
+  if(rev.length) return {assunto:rev[0].assunto,tipo:'revisão',motivo:rev[0].data<h?`revisão atrasada desde ${br(rev[0].data)}`:'revisão marcada para hoje'};
+  const seq=ciclo(), m=seq[plano().posCiclo%seq.length], d=porAssunto(), a=assuntoDaVez(m.lista,d), o=d.get(a);
+  const motivo=`vez de ${m.nome} no ciclo · ${!o.ultimo?'assunto ainda não estudado':pct(o.ac,o.q)===null?'sem exercícios neste assunto':`seu acerto nele é ${pct(o.ac,o.q)}%`}`;
+  return {assunto:a,tipo:!o.teoria?'leitura de apostila':'exercícios',motivo};
+}
+
+/* ----- Peças de tela ----- */
+const opAssuntos=sel=>MATERIAS.map(([m,,l])=>`<optgroup label="${m}">${l.map(([c,n])=>`<option value="${c}" ${c===sel?'selected':''}>${esc(n)}</option>`).join('')}</optgroup>`).join('');
+const barra=(v,max)=>`<div class="barra"><i style="width:${max?Math.min(100,v*100/max):0}%"></i></div>`;
+const linhaBarra=(rot,v,max,txt)=>`<div class="lb"><div class="linha entre"><span>${esc(rot)}</span><span class="suave">${txt}</span></div>${barra(v,max)}</div>`;
+function colunas(dados,fmt){
+  const max=Math.max(...dados.map(d=>d[1]||0),1);
+  return `<div class="colunas">${dados.map(([r,v])=>`<div><small>${v===null?'–':v?fmt(v):''}</small><i style="height:${(v||0)*100/max}px"></i><span>${r}</span></div>`).join('')}</div>`;
+}
+
+/* ----- Início ----- */
+async function telaInicio(){
+  const h=hoje(), dias=Math.round((dataDe(DATA_PROVA)-dataDe(h))/864e5);
+  const erros=idsDoCaderno('erros').length, cardsHoje=paraHoje(D.f).length, cardsAtr=D.f.filter(c=>c.prox&&c.prox<h).length, sim=(await pegar('config','simulado'))?.valor;
+  const ultimo=(await pegar('config','ultimo'))?.valor, bk=(await pegar('config','backup'))?.valor, cr=(await pegar('config','estudando'))?.valor;
+  const trazido=(await pegar('config','migrado'))?.valor;
+  const desempenho=bloco=>{ const u=[...D.ultima.values()].filter(r=>ASSUNTOS[D.q.get(r.qid)?.assunto]?.bloco===bloco);
+    if(!u.length) return 'sem respostas ainda';
+    const p=pct(u.filter(acertou).length,u.length); return `${p}% ${p>=50?'✅ acima do corte':'⚠️ abaixo do corte'} (${u.length} questões)`; };
+  const pen=pendentes(), deHoje=pen.filter(v=>v.data===h), atras=pen.filter(v=>v.data<h);
+  const nomes=l=>[...new Set(l.map(v=>nomeCurto(v.assunto)))].map(esc).join('; ');
+  const s=sugestao(), meta=plano().horas[dataDe(h).getDay()]*3600, feito=resumoPeriodo(h,h);
+  const semana=resumoPeriodo(inicioSemana(h),h), metaS=plano().horas.reduce((a,b)=>a+b,0)*3600;
+  tela().innerHTML=`
+    ${trazido&&Date.now()-trazido.em<3*864e5?`<div class="cartao certo">✅ Dados trazidos do app antigo: ${trazido.questoes} questões, ${trazido.resumos} resumos e ${trazido.respostas} respostas.</div>`:''}
+    <div class="cartao"><span class="grande">${Math.max(0,dias)}</span> ${dias>0?'dias para a prova (14/02/2027)':'— é dia de prova ou ela já passou'}
+      ${linhaBarra('Hoje',feito.seg,meta,meta?`${dur(feito.seg)} de ${dur(meta)}`:dur(feito.seg))}
+      ${metaS?linhaBarra('Semana',semana.seg,metaS,`${dur(semana.seg)} de ${dur(metaS)}`):'<div class="suave"><a href="#/acompanhar/plano">Informe suas horas por dia</a> para ter metas.</div>'}</div>
+    ${D.q.size&&(!bk||Date.now()-bk>7*864e5)?'<div class="alerta">💾 '+(bk?'Seu último backup tem mais de 7 dias.':'Você ainda não fez backup.')+' <a href="#/backup">Fazer agora</a></div>':''}
+    <a class="cartao" href="#/revisoes"><b>🔁 Revisões</b>
+      <div>Hoje: <b>${deHoje.length}</b>${deHoje.length?' · '+nomes(deHoje):''}</div>
+      <div class="${atras.length?'aviso-txt':''}">Atrasadas: <b>${atras.length}</b>${atras.length?' · '+nomes(atras):''}</div>
+      <div class="suave">Próximas: ${pen.length-deHoje.length-atras.length}</div></a>
+    <a class="cartao" href="#/${cardsHoje?'estudar/hoje':'flashcards'}"><b>🃏 Flashcards</b><div>Para hoje: <b>${cardsHoje}</b> · atrasados: <b>${cardsAtr}</b></div></a>
+    ${sim?'<div class="alerta">📝 Simulado em andamento. <a href="#/simulado">Voltar a ele</a></div>':''}
+    <div class="cartao"><b>🎯 O que estudar agora</b><div>${esc(nomeCurto(s.assunto))}</div><div class="suave">${esc(s.tipo)} — ${esc(s.motivo)}</div>
+      <div class="linha"><a class="btn pri" href="#/registrar/${s.assunto}">⏱ Estudar este</a>
+      ${[...D.q.values()].some(q=>q.assunto===s.assunto)?`<a class="btn" href="#/c/a-${s.assunto}">📚 Questões</a>`:''}</div></div>
+    <div class="linha"><a class="btn pri" href="#/registrar">${cr?'⏱ Estudo em andamento':'➕ Registrar estudo'}</a>
+      ${ultimo&&D.q.has(ultimo.qid)?'<button id="cont">▶ Continuar de onde parei</button>':''}</div>
+    <div class="cartao"><b>Corte (mínimo 50%)</b><div>Gerais: ${desempenho('G')}</div><div>Específicos: ${desempenho('E')}</div></div>
+    <div class="grade">
+      ${link('#/acompanhar','📈 Acompanhamento',`${dur(semana.seg)} nesta semana`)}
+      ${link('#/revisoes','🔁 Revisões',`${atras.length} atrasadas · ${deHoje.length} para hoje`)}
+      ${link('#/cadernos','📚 Cadernos',`${D.q.size} questões`)}
+      ${link('#/flashcards','🃏 Flashcards',`${D.f.length} cartões · ${cardsHoje} para hoje`)}
+      ${link('#/resumos','📝 Resumos',`${D.r.size} resumos`)}
+    </div>
+    <h2>Mais</h2><div class="grade">
+      ${link('#/leis','⚖️ Lei seca',`${LEIS.length} leis e decretos`)}
+      ${link('#/simulado','📝 Simulados','60 questões')}
+      ${link('#/hoje','📅 Hoje',`${dur(feito.seg)} · ${feito.q} questões`)}
+      ${link('#/c/erros','❌ Caderno de erros',`${erros} questões para refazer`)}
+      ${link('#/favoritos','♥ Favoritos',`${D.fav.size} itens`)}
+      ${link('#/busca','🔎 Busca','questões e resumos')}
+    </div>
+    <h2></h2><div class="grade">
+      ${link('#/importar','⬆️ Importar','questões e resumos')}
+      ${link('#/backup','💾 Backup',bk?'último: '+new Date(bk).toLocaleDateString('pt-BR'):'nunca feito')}
+      ${link('#/ajuda','❓ Ajuda','fluxo, revisões, instalação')}
+    </div>`;
+  const c=document.getElementById('cont');
+  if(c) c.onclick=()=>{ const x=D.c.get(ultimo.caderno); abrirCaderno(x&&!x.personalizado?'a-'+D.q.get(ultimo.qid).assunto:ultimo.caderno,ultimo.qid); };
+}
+
+/* ----- Registrar estudo ----- */
+let relogio=null;
+const segundos=c=>Math.floor((c.acum+(c.ini?Date.now()-c.ini:0))/1000);
+const tempoApp=(data,a)=>D.tempos.filter(t=>t.data>=data&&t.assunto===a).reduce((s,t)=>s+t.seg,0);
+async function telaRegistrar(sugerido,tipoPedido){
+  let c=(await pegar('config','estudando'))?.valor || null;
+  const s=ASSUNTOS[sugerido]?{assunto:sugerido,tipo:pendentes().some(v=>v.assunto===sugerido&&v.data<=hoje())?'revisão':'leitura de apostila'}:sugestao();
+  const a=c?.assunto||s.assunto, tipo=c?.tipo||(TIPOS.includes(tipoPedido)?tipoPedido:s.tipo);
+  tela().innerHTML=`<div class="cartao">
+      <label>Matéria e assunto<br><select id="as" style="max-width:100%">${opAssuntos(a)}</select></label><br>
+      <label>Tipo de estudo<br><select id="tp">${TIPOS.map(t=>`<option ${t===tipo?'selected':''}>${t}</option>`).join('')}</select></label></div>
+    <div class="cartao"><b>Cronômetro</b><div class="grande" id="rel">0s</div>
+      <div class="linha"><button class="pri" id="ligar"></button><button id="zerar">Zerar</button></div></div>
+    <div class="cartao"><b>…ou digite o tempo</b><div class="linha"><label><input type="number" id="hh" min="0" max="23" style="width:90px"> h</label><label><input type="number" id="mm" min="0" max="59" style="width:90px"> min</label></div>
+      <label>Data <input type="date" id="dt" value="${c?.data||hoje()}" max="${hoje()}"></label></div>
+    <div class="cartao"><b>Exercícios feitos fora do app</b><div class="suave">As questões respondidas aqui já são contadas sozinhas.</div>
+      <div class="linha"><label>Quantidade <input type="number" id="ex" min="0" style="width:100px"></label><label>Acertos <input type="number" id="ac" min="0" style="width:100px"></label></div></div>
+    <label class="op"><input type="checkbox" id="rv" checked> Agendar revisões deste assunto</label>
+    <div class="linha"><button class="pri" id="salvar">Salvar estudo</button></div>`;
+  const $=x=>tela().querySelector(x);
+  const pintar=()=>{ const t=c?segundos(c):0; $('#rel').textContent=formatarTempo(t); $('#ligar').textContent=c?.ini?'⏸ Pausar':t?'▶ Continuar':'▶ Iniciar'; $('#zerar').disabled=!t; };
+  const guardar=()=>c?gravar('config',{chave:'estudando',valor:c}):apagar('config','estudando');
+  clearInterval(relogio); relogio=setInterval(pintar,1000); pintar();
+  $('#ligar').onclick=async()=>{
+    if(!c) c={ini:Date.now(),acum:0,assunto:$('#as').value,tipo:$('#tp').value,data:hoje(),app:tempoApp(hoje(),$('#as').value),doAssunto:$('#as').value};
+    else if(c.ini){ c.acum+=Date.now()-c.ini; c.ini=0; } else c.ini=Date.now();
+    await guardar(); pintar();
+  };
+  $('#zerar').onclick=async()=>{ if(!confirm('Zerar o cronômetro?')) return; c=null; await guardar(); pintar(); };
+  $('#as').onchange=$('#tp').onchange=async()=>{ if(!c) return; c.assunto=$('#as').value; c.tipo=$('#tp').value;
+    if(c.doAssunto!==c.assunto){ c.doAssunto=c.assunto; c.app=tempoApp(c.data,c.assunto); } await guardar(); };
+  $('#salvar').onclick=async()=>{
+    const assunto=$('#as').value, tp=$('#tp').value, data=$('#dt').value||hoje();
+    const digitado=(+$('#hh').value||0)*3600+(+$('#mm').value||0)*60;
+    let seg=digitado, ja=0;
+    if(!digitado&&c){ seg=segundos(c); ja=Math.min(seg,Math.max(0,tempoApp(c.data,assunto)-c.app)); seg-=ja; }  // não conta duas vezes
+    const ex=Math.max(0,Math.round(+$('#ex').value||0)), ac=Math.max(0,Math.round(+$('#ac').value||0));
+    if(ac>ex) return avisar('Há mais acertos do que exercícios.');
+    if(!seg&&!ex&&!ja && !confirm('Sem tempo nem exercícios. Registrar mesmo assim como estudado?')) return;
+    const b=$('#salvar'); b.disabled=true;
+    const e={data,assunto,tipo:tp,seg,exercicios:ex,acertos:ac,criado:Date.now()}; e.n=await gravar('estudos',e); D.estudos.push(e);
+    let msg='Estudo salvo.';
+    if(ja) msg+=` ${dur(ja)} já estavam contados nas questões.`;
+    if(tp==='revisão'){ const v=pendentes().find(x=>x.assunto===assunto&&x.data<=data)||pendentes().find(x=>x.assunto===assunto); if(v) msg+=' Revisão concluída.'+await concluirRevisao(v,data,ex,ac); }
+    else if($('#rv').checked && await agendar(assunto,data)) msg+=' Revisões agendadas.';
+    const seq=ciclo(), p=plano().posCiclo%seq.length;
+    if(seq[p].lista.includes(assunto)) await salvarPlano({posCiclo:p+1});
+    if(!digitado&&c){ c=null; await guardar(); }
+    avisar(msg); location.hash='#/';
+  };
+}
+
+/* ----- Revisões ----- */
+function telaRevisoes(){
+  const h=hoje(), pen=pendentes(), grupo=(tit,l,vazio)=>`<h2>${tit} (${l.length})</h2>`+(l.map(v=>`<div class="cartao"><b>${esc(nomeCurto(v.assunto))}</b>
+      <div class="suave">${esc(ASSUNTOS[v.assunto]?.materia||'')} · revisão de ${v.dias} dia(s) · ${br(v.data)}</div>
+      <div class="linha"><button class="pri" data-ok="${v.n}">✔ Concluir</button><button data-re="${v.n}">📅 Reagendar</button>
+      ${[...D.q.values()].some(q=>q.assunto===v.assunto)?`<a class="btn" href="#/c/a-${v.assunto}">📚 Questões</a>`:''}<a class="btn" href="#/registrar/${v.assunto}">⏱</a></div></div>`).join('')||`<p class="suave">${vazio}</p>`);
+  tela().innerHTML=grupo('Atrasadas',pen.filter(v=>v.data<h),'Nenhuma atrasada.')+grupo('Hoje',pen.filter(v=>v.data===h),'Nada para hoje.')+grupo('Próximas',pen.filter(v=>v.data>h),'Registre um estudo para agendar revisões.')+
+    '<div class="linha"><a class="btn" href="#/acompanhar/plano">⚙️ Intervalos e dia fixo</a></div>';
+  const achar=n=>D.revisoes.find(v=>v.n===+n);
+  tela().querySelectorAll('[data-ok]').forEach(b=>b.onclick=async()=>{ b.disabled=true; const v=achar(b.dataset.ok); const msg=await concluirRevisao(v,h); avisar('Revisão concluída.'+msg); telaRevisoes(); });
+  tela().querySelectorAll('[data-re]').forEach(b=>b.onclick=()=>{
+    const v=achar(b.dataset.re), d=janela(`<h3>Reagendar</h3><p>${esc(nomeCurto(v.assunto))}</p><input type="date" data-d value="${v.data<h?h:v.data}" min="${h}"><button class="pri" data-s>Salvar</button>`);
+    d.querySelector('[data-s]').onclick=async()=>{ const x=d.querySelector('[data-d]').value; if(!x) return; v.data=x; await gravar('revisoes',v); d.close(); telaRevisoes(); };
+  });
+}
+
+/* ----- Hoje ----- */
+function telaHoje(dia){
+  const h=hoje(); dia=/^\d{4}-\d\d-\d\d$/.test(dia)&&dia<=h?dia:h;
+  const r=resumoPeriodo(dia,dia), regs=D.estudos.filter(e=>e.data===dia);
+  tela().innerHTML=`<div class="linha entre"><a class="btn" href="#/hoje/${somarDias(dia,-1)}">◀</a><b>${dia===h?'Hoje':SEMANA[dataDe(dia).getDay()]}, ${br(dia)}</b>
+      ${dia<h?`<a class="btn" href="#/hoje/${somarDias(dia,1)}">▶</a>`:'<button disabled>▶</button>'}</div>
+    <div class="cartao"><span class="grande">${dur(r.seg)}</span><div>${r.q} questões · ${r.ac} acertos · ${r.q-r.ac} erros${r.q?` · ${pct(r.ac,r.q)}%`:''}</div></div>
+    <h2>Por assunto</h2>${[...r.ass].sort((a,b)=>b[1].seg-a[1].seg).map(([a,v])=>`<div class="cartao"><b>${esc(nomeCurto(a))}</b><div class="suave">${dur(v.seg)} · ${v.q} questões · ${v.ac} acertos · ${v.q-v.ac} erros</div></div>`).join('')||'<p class="suave">Nada registrado neste dia.</p>'}
+    ${regs.length?'<h2>Registros</h2>'+regs.map(e=>`<div class="cartao linha entre"><span>${esc(e.tipo)} · ${esc(nomeCurto(e.assunto))}<br><span class="suave">${dur(e.seg)}${e.exercicios?` · ${e.acertos}/${e.exercicios} exercícios`:''}</span></span><button class="perigo" data-n="${e.n}">Apagar</button></div>`).join(''):''}`;
+  tela().querySelectorAll('[data-n]').forEach(b=>b.onclick=async()=>{
+    if(!confirm('Apagar este registro de estudo?')) return;
+    const e=D.estudos.find(x=>x.n===+b.dataset.n); await apagar('estudos',e.n); D.estudos=D.estudos.filter(x=>x!==e);
+    // sem nenhum estudo do assunto, as revisões ainda não feitas saem junto
+    if(!D.estudos.some(x=>x.assunto===e.assunto)) for(const v of pendentes().filter(v=>v.assunto===e.assunto)){ await apagar('revisoes',v.n); D.revisoes=D.revisoes.filter(x=>x!==v); }
+    telaHoje(dia);
+  });
+}
+
+/* ----- Acompanhamento ----- */
+function telaAcompanhar(aba){
+  aba=['mapa','semana','plano'].includes(aba)?aba:'graficos';
+  const abas=`<div class="linha abas">${[['graficos','Gráficos'],['mapa','Mapa do edital'],['semana','Semana'],['plano','Planejamento']].map(([k,r])=>`<a class="btn ${aba===k?'pri':''}" href="#/acompanhar/${k}">${r}</a>`).join('')}</div>`;
+  ({graficos:abaGraficos,mapa:abaMapa,semana:abaSemana,plano:abaPlano})[aba](abas);
+}
+function abaGraficos(abas){
+  const h=hoje(), dias=Array.from({length:14},(_,i)=>somarDias(h,i-13));
+  const sem=Array.from({length:8},(_,i)=>somarDias(inicioSemana(h),(i-7)*7));
+  const s=sem.map(d=>resumoPeriodo(d,somarDias(d,6))), tudo=resumoPeriodo('2000-01-01',h);
+  const tipos=[...tudo.tipos].sort((a,b)=>b[1]-a[1]);
+  tela().innerHTML=abas+`<div class="cartao"><b>Total</b><div>${dur(tudo.seg)} · ${tudo.q} questões${tudo.q?` · ${pct(tudo.ac,tudo.q)}% de acerto`:''}</div></div>
+    <div class="cartao"><b>Horas por dia (14 dias)</b>${colunas(dias.map(d=>[dataDe(d).getDate(),resumoPeriodo(d,d).seg/3600]),v=>v.toFixed(1))}</div>
+    <div class="cartao"><b>Horas por semana</b>${colunas(sem.map((d,i)=>[br(d),s[i].seg/3600]),v=>v.toFixed(1))}</div>
+    <div class="cartao"><b>Acerto por semana (%)</b>${colunas(sem.map((d,i)=>[br(d),pct(s[i].ac,s[i].q)]),v=>v)}</div>
+    <div class="cartao"><b>Tempo por tipo de estudo</b>${tipos.map(([t,v])=>linhaBarra(t,v,tipos[0][1],dur(v))).join('')||'<p class="suave">Sem registros ainda.</p>'}</div>
+    <div class="linha"><a class="btn" href="#/revisoes">🔁 Revisões</a><a class="btn" href="#/hoje">📅 Hoje</a></div>`;
+}
+function abaMapa(abas){
+  const d=porAssunto(), tot=Object.keys(ASSUNTOS).length;
+  const feitos=[...d.values()].reduce((s,o)=>s+!!o.teoria+!!o.exer+!!o.revisao,0);
+  const m=(v,t)=>`<span class="selo ${v?'certo':''}">${v?'✔':'○'} ${t}</span>`;
+  tela().innerHTML=abas+`<div class="cartao">${linhaBarra('Edital coberto',feitos,tot*3,`${pct(feitos,tot*3)}% · faltam ${tot*3-feitos} de ${tot*3} marcas`)}</div>`+
+    MATERIAS.map(([nome,,l])=>`<h2>${nome}</h2>`+l.map(([c,n])=>{ const o=d.get(c);
+      return `<a class="cartao" href="#/registrar/${c}"><b>${esc(n)}</b><div>${m(o.teoria,'teoria')}${m(o.exer,'exercícios')}${m(o.revisao,'revisão')}</div>
+        <div class="suave">${dur(o.seg)}${o.q?` · ${pct(o.ac,o.q)}% em ${o.q} questões`:''}</div></a>`; }).join('')).join('');
+}
+function abaSemana(abas){
+  const h=hoje(), ini=inicioSemana(h), a=resumoPeriodo(ini,somarDias(ini,6)), b=resumoPeriodo(somarDias(ini,-7),somarDias(ini,-1));
+  const linha=(t,x,y,fmt=v=>v)=>`<tr><td>${t}</td><td>${fmt(x)}</td><td>${fmt(y)}</td></tr>`;
+  const p=v=>v===null?'–':v+'%';
+  tela().innerHTML=abas+`<div class="cartao"><table class="tab"><tr><th></th><th>Esta semana</th><th>Anterior</th></tr>
+    ${linha('Tempo',a.seg,b.seg,dur)}${linha('Questões',a.q,b.q)}${linha('Acerto',pct(a.ac,a.q),pct(b.ac,b.q),p)}${linha('Revisões feitas',a.revisoes,b.revisoes)}${linha('Assuntos vistos',a.ass.size,b.ass.size)}</table>
+    <p class="suave">Semana de ${br(ini)} a ${br(somarDias(ini,6))} (a atual ainda está em andamento).</p></div>
+    <h2>Por matéria nesta semana</h2><div class="cartao">${MATERIAS.map(([n,,l])=>[n,l.reduce((s,[c])=>s+(a.ass.get(c)?.seg||0),0)]).map(([n,v])=>linhaBarra(n,v,a.seg,dur(v))).join('')}</div>`;
+}
+function abaPlano(abas){
+  const p=plano(), seq=ciclo(), pos=p.posCiclo%seq.length;
+  tela().innerHTML=abas+`<form id="f"><div class="cartao"><b>Horas disponíveis em cada dia</b>
+      ${[1,2,3,4,5,6,0].map(i=>`<div class="linha entre"><span>${SEMANA[i]}</span><input type="number" name="h${i}" value="${p.horas[i]||''}" min="0" max="16" step="0.5" style="width:110px"></div>`).join('')}</div>
+    <div class="cartao"><b>Revisões</b><div class="linha"><label>Intervalos (dias) <input type="text" name="int" value="${p.intervalos.join(', ')}"></label></div>
+      <div class="linha"><label>Dia fixo semanal <select name="fixo"><option value="-1">não usar</option>${SEMANA.map((d,i)=>`<option value="${i}" ${p.diaFixo===i?'selected':''}>${d}</option>`).join('')}</select></label></div>
+      <label class="op"><input type="checkbox" name="enc" ${p.encurtar?'checked':''}> Antecipar a próxima quando o acerto for menor que 60%</label>
+      <div class="suave">Vale para as revisões agendadas daqui em diante.</div></div>
+    <div class="linha"><button class="pri">Salvar</button></div></form>
+    <h2>Ciclo de estudos</h2><p class="suave">Matérias alternadas pelo peso na prova, com reforço onde o acerto está baixo. O peso das específicas além de Legislação Ambiental é estimado pela quantidade de assuntos.</p>
+    <div class="cartao">${seq.map((m,i)=>`<div class="lb ${i===pos?'vez':''}">${i+1}. ${esc(m.nome)}${i===pos?' ← agora':''}</div>`).join('')}</div>
+    <div class="linha"><button id="pular">⏭ Pular a da vez</button></div>`;
+  document.getElementById('f').onsubmit=async e=>{
+    e.preventDefault(); const f=new FormData(e.target);
+    const int=[...new Set(String(f.get('int')).split(/[^0-9]+/).map(Number).filter(n=>n>0&&n<366))].sort((a,b)=>a-b);
+    await salvarPlano({horas:[0,1,2,3,4,5,6].map(i=>Math.max(0,+f.get('h'+i)||0)),intervalos:int.length?int:[1,7,30],diaFixo:+f.get('fixo'),encurtar:!!f.get('enc')});
+    avisar('Planejamento salvo.'); abaPlano(abas);
+  };
+  document.getElementById('pular').onclick=async()=>{ await salvarPlano({posCiclo:pos+1}); abaPlano(abas); };
+}

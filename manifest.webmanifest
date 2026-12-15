@@ -1,6 +1,6 @@
 {
-  "name": "Questões IMA",
-  "short_name": "Questões IMA",
+  "name": "Moisés Estuda",
+  "short_name": "Moisés Estuda",
   "start_url": "./app_questoes_ima.html",
   "scope": "./",
   "display": "standalone",
