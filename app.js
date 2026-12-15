@@ -260,7 +260,7 @@ async function desenharRota(){
   window.scrollTo(0,0);
   if(r==='cadernos') telaCadernos(); else if(r==='c') await telaCaderno(id); else if(r==='q') await telaQuestao(id,+b||0);
   else if(r==='registrar') await telaRegistrar(id,b?decodeURIComponent(b):'');
-  else if(r==='flashcards') telaFlashcards(); else if(r==='baralho') telaBaralho(id); else if(r==='estudar') telaEstudar(id); else if(r==='exportarf') telaExportarCartoes();
+  else if(r==='flashcards') telaFlashcards(); else if(r==='baralho') telaBaralho(id); else if(r==='estudar') await telaEstudar(id); else if(r==='exportarf') telaExportarCartoes();
   else if(r==='simulado') await telaSimulado(); else if(r==='resultado') await telaResultado(id); else if(r==='leis') await telaLeis(); else if(r==='lei') await telaLei(id);
    else if(r==='busca') await telaBusca(); else if(r==='favoritos') await telaFavoritos(); else if(r==='revisoes') telaRevisoes(); else if(r==='hoje') telaHoje(id);
   else if(r==='acompanhar') telaAcompanhar(a); else if(r==='novo') telaNovo(); else if(r==='exportar') telaExportar(); else if(r==='resumos') telaResumos();

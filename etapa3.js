@@ -78,17 +78,18 @@ function telaBaralho(a){
     document.getElementById('l').append(x);
   }
 }
-function telaEstudar(qual){
+async function telaEstudar(qual){
   const [a,todosOs]=qual.split('-');
   let fila=D.f.filter(c=>a==='hoje'||c.assunto===a);
   if(!todosOs) fila=paraHoje(fila);
   fila=fila.sort(()=>Math.random()-.5);
   let vistos=0;
-  const mostrar=()=>{
+  const mostrar=async()=>{
     const c=fila[0];
-    if(!c){ tela().innerHTML=`<div class="cartao"><b>Fim.</b> ${vistos} respostas nesta rodada.</div><a class="btn pri" href="#/flashcards">Voltar aos baralhos</a>`; return; }
+    if(!c){ await Crono.parar(); tela().innerHTML=`<div class="cartao"><b>Fim.</b> ${vistos} respostas nesta rodada.</div><a class="btn pri" href="#/flashcards">Voltar aos baralhos</a>`; return; }
     tela().innerHTML=`<p class="suave">${esc(nomeAssunto(c.assunto))} · faltam ${fila.length}</p><div class="cartao frente enunciado">${esc(c.frente)}</div>
       <div id="v"></div><div class="linha" id="b"><button class="pri" id="virar">🔄 Virar</button></div>`;
+    if(ASSUNTOS[c.assunto]) Crono.iniciar('cards',c.assunto,()=>{});
     document.getElementById('virar').onclick=()=>{
       document.getElementById('v').innerHTML=`<div class="cartao frente resumo">${md(c.verso)}</div>`;
       const b=document.getElementById('b'); b.innerHTML='<button class="errado" data-r="0">Errei</button><button data-r="1">Difícil</button><button class="certo" data-r="2">Fácil</button>';
@@ -97,11 +98,11 @@ function telaEstudar(qual){
         const r=+x.dataset.r, i=c.intervalo||0;
         c.intervalo= r===0?0 : r===1?Math.min(30,Math.max(1,Math.round(i*1.2))) : Math.min(30,Math.max(3,Math.round(i*2.5)));
         c.prox=somarDias(hoje(),c.intervalo); await gravar('flashcards',c); vistos++;
-        fila.shift(); if(r===0) fila.push(c); mostrar();
+        fila.shift(); if(r===0) fila.push(c); await mostrar();
       });
     };
   };
-  mostrar();
+  await mostrar();
 }
 function telaExportarCartoes(){
   tela().innerHTML=`<p>Gera um arquivo por assunto marcado, com as questões e os resumos, para você enviar ao Claude e pedir os flashcards.</p>
@@ -261,7 +262,7 @@ async function telaLei(id){
     return;
   }
   const arts=artigos(m.texto);
-  tela().innerHTML=`<div class="cartao"><b>${esc(l.nome)}</b><div class="suave" id="cont"></div><div class="suave">Selecione um trecho e toque em "Marcar". Toque numa marcação para tirá-la.</div>
+  tela().innerHTML=`<div class="cartao"><b>${esc(l.nome)}</b><div class="linha"><b>⏱ <span id="tempo">0s</span></b><button id="pausa">⏸ Pausar</button></div><div class="suave" id="cont"></div><div class="suave">Selecione um trecho e toque em "Marcar". Toque numa marcação para tirá-la.</div>
     <div class="linha"><a class="btn" href="${l.url}" target="_blank" rel="noopener">🌐 Texto oficial</a><button class="perigo" id="troca">Trocar o texto</button></div></div><div id="l"></div><button class="pri flutua" id="marcar">🖍 Marcar</button>`;
   const contar=()=>document.getElementById('cont').textContent=`${m.lidos.length} de ${arts.length} artigos lidos`;
   const salvar=()=>gravar('leis',m);
@@ -280,6 +281,8 @@ async function telaLei(id){
     document.getElementById('l').append(x);
   });
   contar();
+  await Crono.iniciar('lei-'+id,l.assuntos?.[0]??l[3][0],s=>{ const t=document.getElementById('tempo'); if(t) t.textContent=formatarTempo(s); });
+  document.getElementById('pausa').onclick=e=>{ Crono.pausado=!Crono.pausado; Crono.salvar(); e.target.textContent=Crono.pausado?'▶ Continuar':'⏸ Pausar'; };
   // guarda a seleção antes que o toque no botão a desfaça
   let sel=null;
   document.onselectionchange=()=>{

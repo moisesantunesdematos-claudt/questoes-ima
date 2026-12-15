@@ -56,17 +56,18 @@ function formatarTempo(s){
   const h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60, z=n=>String(n).padStart(2,'0');
   return h? `${h}h ${z(m)}min ${z(x)}s` : m? `${m}min ${z(x)}s` : `${x}s`;
 }
-const Crono={ timer:null, pausado:false, reg:null, total:0,
+const Crono={ timer:null, pausado:false, reg:null, total:0, vez:0,
   async iniciar(caderno,assunto,mostrar){
-    await this.parar(); this.pausado=false;
+    await this.parar(); const vez=this.vez; this.pausado=false;
     const chave=caderno.startsWith('uma-')?'avulsas':caderno, id=`${hoje()}|${assunto}|${chave}`;
     this.total=(await todos('tempos')).filter(t=>chave.startsWith('a-')?t.assunto===chave.slice(2):t.caderno===chave).reduce((s,t)=>s+t.seg,0);
     this.reg=await pegar('tempos',id)||{id,data:hoje(),assunto,caderno:chave,seg:0};
+    if(vez!==this.vez) return;
     mostrar(this.total);
     this.timer=setInterval(()=>{ if(this.pausado||document.hidden) return; this.reg.seg++; this.total++; mostrar(this.total); if(this.reg.seg%5===0) this.salvar(); },1000);
   },
   salvar(){ return this.reg?.seg ? gravar('tempos',{...this.reg}) : null; },
-  async parar(){ clearInterval(this.timer); this.timer=null; await this.salvar(); this.reg=null; }
+  async parar(){ this.vez++; clearInterval(this.timer); this.timer=null; await this.salvar(); this.reg=null; }
 };
 document.addEventListener('visibilitychange',()=>{ if(document.hidden) Crono.salvar(); });
 
