@@ -290,8 +290,8 @@ function telaHoje(dia){
     <h2>Por assunto</h2>${[...r.ass].sort((a,b)=>b[1].seg-a[1].seg).map(([a,v])=>`<div class="cartao"><b>${esc(nomeCurto(a))}</b><div class="suave">${[v.seg&&dur(v.seg),v.q&&`${v.q} questões · ${v.ac} acertos · ${v.q-v.ac} erros`].filter(Boolean).join(' · ')}</div></div>`).join('')||'<p class="suave">Nada registrado neste dia.</p>'}
     ${regs.length?'<h2>Registros feitos por mim</h2>'+regs.map(e=>`<div class="cartao linha entre"><span>${esc(e.tipo)} · ${esc(nomeCurto(e.assunto))}<br><span class="suave">${dur(e.seg)}${e.exercicios?` · ${e.acertos}/${e.exercicios} exercícios`:''}</span></span><span class="linha"><button data-ee="${e.n}">✏️ Editar</button><button class="perigo" data-n="${e.n}">Apagar</button></span></div>`).join(''):''}
     ${tmp.length?'<h2>Tempos medidos pelo app</h2>'+tmp.map(t=>`<div class="cartao linha entre"><span>${esc(atividadeDe(t.caderno))} · ${esc(nomeCurto(t.assunto))}<br><span class="suave">${dur(t.seg)}${D.c.get(t.caderno)?.nome?' · '+esc(D.c.get(t.caderno).nome):''}</span></span><span class="linha"><button data-et="${esc(t.id)}">✏️ Editar</button><button class="perigo" data-dt="${esc(t.id)}">Apagar</button></span></div>`).join(''):''}
-    ${resp.length?`<details><summary><b>Questões respondidas (${resp.length})</b></summary>`+resp.map(x=>{ const q=D.q.get(x.qid), ok=acertou(x); return `<div class="cartao ${ok?'certo':'errado'}"><div class="suave">${esc(nomeCurto(q.assunto))} · marcou ${esc(rotulo(q,x.letra))}${x.editada?' · editada':''}</div><div>${esc(String(q.enunciado).slice(0,110))}…</div>
-      <div class="linha"><b>${ok?'✔ Certo':'✘ Errado'}</b>${gab(q)?`<button data-i="${x.n}">Mudar para ${ok?'Errado':'Certo'}</button>`:''}<button class="perigo" data-ar="${x.n}">Apagar</button></div></div>`; }).join('')+'</details>':''}`;
+    ${resp.length?`<details><summary><b>Questões respondidas (${resp.length})</b></summary>`+resp.map(x=>{ const q=D.q.get(x.qid), ok=acertou(x); return `<div class="cartao ${ok?'certo':'errado'}"><div class="suave">${esc(nomeCurto(q.assunto))} · marcou ${esc(rotulo(q,x.letra))}${x.editada?' · editada':''}</div><div data-v="${x.n}" style="cursor:pointer">${esc(String(q.enunciado).slice(0,110))}…</div>
+      <div class="linha"><b>${ok?'✔ Certo':'✘ Errado'}</b><button data-v="${x.n}">🔍 Ver questão inteira</button>${gab(q)?`<button data-i="${x.n}">Mudar para ${ok?'Errado':'Certo'}</button>`:''}<button class="perigo" data-ar="${x.n}">Apagar</button></div></div>`; }).join('')+'</details>':''}`;
   const $$=s=>tela().querySelectorAll(s);
   $$('[data-n]').forEach(b=>b.onclick=async()=>{
     if(!confirm('Apagar este registro de estudo?')) return;
@@ -302,6 +302,7 @@ function telaHoje(dia){
   $$('[data-et]').forEach(b=>b.onclick=()=>editarTempo(D.tempos.find(x=>x.id===b.dataset.et),dia));
   $$('[data-dt]').forEach(b=>b.onclick=async()=>{ if(!confirm('Apagar este tempo?')) return; await apagar('tempos',b.dataset.dt); D.tempos=D.tempos.filter(x=>x.id!==b.dataset.dt); telaHoje(dia); });
   $$('[data-i]').forEach(b=>b.onclick=async()=>{ await inverterResposta(D.a.find(x=>x.n===+b.dataset.i)); telaHoje(dia); tela().querySelector('details')&&(tela().querySelector('details').open=true); });
+  $$('[data-v]').forEach(b=>b.onclick=()=>janelaResposta(D.a.find(x=>x.n===+b.dataset.v),()=>{ telaHoje(dia); const dt=tela().querySelector('details'); if(dt) dt.open=true; }));
   $$('[data-ar]').forEach(b=>b.onclick=async()=>{
     if(!confirm('Apagar esta resposta? Ela deixa de contar nos acertos, erros e revisões.')) return;
     await apagar('respostas',+b.dataset.ar); D.a=D.a.filter(x=>x.n!==+b.dataset.ar); D.ultima=new Map(); D.a.forEach(x=>D.ultima.set(x.qid,x));

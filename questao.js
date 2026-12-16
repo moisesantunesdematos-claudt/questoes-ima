@@ -10,6 +10,27 @@ function janela(html){
   document.body.append(d); d.querySelector('[data-fechar]').onclick=()=>d.close(); d.onclose=()=>d.remove(); d.showModal(); return d;
 }
 
+/* Balão com a questão inteira: dá para ver tudo e trocar a alternativa marcada */
+function janelaResposta(x,depois){
+  const q=D.q.get(x.qid), g=gab(q);
+  const d=janela(`<h3>${esc(nomeAssunto(q.assunto))}</h3><div class="suave">${esc([q.banca,q.ano,q.orgao].filter(Boolean).join(' · '))} <small>· ${esc(q.id)}</small></div>
+    <div class="cartao enunciado">${esc(q.enunciado)}</div><div data-alts></div><div data-info></div>
+    <p class="suave">Toque na alternativa que você queria marcar para corrigir a sua resposta.</p>`);
+  const info=d.querySelector('[data-info]'), pintar=()=>{
+    d.querySelectorAll('.opc').forEach(o=>{ o.classList.toggle('certo',o.dataset.l===g); o.classList.toggle('errado',o.dataset.l===x.letra&&o.dataset.l!==g); o.classList.toggle('marcada',o.dataset.l===x.letra); });
+    info.innerHTML=`<div class="cartao ${acertou(x)?'certo':'errado'}"><b>${acertou(x)?'✅ Certo':'❌ Errado'}</b> · você marcou ${esc(rotulo(q,x.letra))} · gabarito ${esc(rotulo(q,g))}${x.editada?' · corrigida':''}</div>`; };
+  for(const [l,t] of Object.entries(q.alternativas)){
+    const b=el(`<div class="alt"><button class="opc" data-l="${l}">${ehCE(q)?'':`<b>${l})</b> `}${esc(t)}</button></div>`);
+    b.querySelector('.opc').onclick=async()=>{
+      if(x.letra===l) return;
+      x.letraAntes=x.letra; x.letra=l; x.editada=Date.now(); if(acertou(x)) delete x.motivo;
+      await gravar('respostas',x); pintar(); avisar('Resposta corrigida.'); if(depois) depois();
+    };
+    d.querySelector('[data-alts]').append(b);
+  }
+  pintar(); return d;
+}
+
 /* Dados carregados uma vez por tela */
 let D={};
 async function carregar(){
@@ -176,12 +197,15 @@ async function telaQuestao(cid,idx){
   const mostrarResposta=()=>{
     const chute=resposta.chute; escolha=resposta.letra;
     $('#responder').disabled=true;
-    const certo=acertou(resposta), res=$('#resultado');
-    tela().querySelectorAll('.opc').forEach(o=>{ if(o.dataset.l===gab(q)) o.classList.add('certo'); else if(o.dataset.l===escolha) o.classList.add('errado'); });
-    res.append(el(`<div class="cartao ${certo?'certo':'errado'}"><b>${certo?'✅ Certo!':'❌ Errado.'}</b> Gabarito: ${rotulo(q,gab(q))}${chute?' · marcada para revisar':''}</div>`));
+    const certo=acertou(resposta), res=$('#resultado'); res.innerHTML='';
+    tela().querySelectorAll('.opc').forEach(o=>{ o.classList.remove('certo','errado'); o.classList.toggle('marcada',o.dataset.l===escolha); if(o.dataset.l===gab(q)) o.classList.add('certo'); else if(o.dataset.l===escolha) o.classList.add('errado'); });
+    res.append(el(`<div class="cartao ${certo?'certo':'errado'}"><b>${certo?'✅ Certo!':'❌ Errado.'}</b> Gabarito: ${rotulo(q,gab(q))}${chute?' · marcada para revisar':''}${resposta.editada?' · corrigida':''}</div>`));
+    const fix=el('<div class="linha"><button data-fix>✏️ Marquei sem querer? Corrigir minha resposta</button></div>');
+    fix.querySelector('button').onclick=()=>janelaResposta(resposta,mostrarResposta);
+    res.append(fix);
     if(!certo){
       const mot=el('<div class="linha"><span>Motivo:</span></div>');
-      ['não sabia','confundi','desatenção','chute'].forEach(t=>{ const b=el(`<button>${t}</button>`); b.onclick=async()=>{ resposta.motivo=t; await gravar('respostas',resposta); mot.querySelectorAll('button').forEach(x=>x.classList.toggle('pri',x===b)); }; mot.append(b); });
+      ['não sabia','confundi','desatenção','chute'].forEach(t=>{ const b=el(`<button class="${resposta.motivo===t?'pri':''}">${t}</button>`); b.onclick=async()=>{ resposta.motivo=t; await gravar('respostas',resposta); mot.querySelectorAll('button').forEach(x=>x.classList.toggle('pri',x===b)); }; mot.append(b); });
       res.append(mot);
     }
     res.append(blocoResumo(q));
