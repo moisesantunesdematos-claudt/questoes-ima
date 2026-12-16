@@ -11,7 +11,7 @@ const dataDe=s=>new Date(s+'T12:00');
 const somarDias=(s,n)=>{ const d=dataDe(s); d.setDate(d.getDate()+n); return hoje(d); };
 const br=s=>dataDe(s).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
 const inicioSemana=s=>somarDias(s,-((dataDe(s).getDay()+6)%7));   // semana começa na segunda
-const dur=s=>{ s=Math.round(s); const h=Math.floor(s/3600), m=Math.floor(s%3600/60); return h?`${h}h ${String(m).padStart(2,'0')}min`:m?`${m}min`:`${s}s`; };
+const dur=s=>formatarTempo(Math.round(s));   // horas, minutos e segundos
 const pct=(a,t)=>t?Math.round(a*100/t):null;
 const nomeCurto=a=>ASSUNTOS[a]?.nome||'Sem assunto';
 const atividadeDe=c=>c==='simulado'?'simulado':c==='cards'?'flashcards':c.startsWith('lei-')?'lei seca':'exercícios';
@@ -173,7 +173,7 @@ async function telaRegistrar(sugerido,tipoPedido){
       <label>Tipo de estudo<br><select id="tp">${TIPOS.map(t=>`<option ${t===tipo?'selected':''}>${t}</option>`).join('')}</select></label></div>
     <div class="cartao"><b>Cronômetro</b><div class="grande" id="rel">0s</div>
       <div class="linha"><button class="pri" id="ligar"></button><button id="zerar">Zerar</button></div></div>
-    <div class="cartao"><b>…ou digite o tempo</b><div class="linha"><label><input type="number" id="hh" min="0" max="23" style="width:90px"> h</label><label><input type="number" id="mm" min="0" max="59" style="width:90px"> min</label></div>
+    <div class="cartao"><b>…ou digite o tempo</b><div class="linha"><label><input type="number" id="hh" min="0" max="23" style="width:90px"> h</label><label><input type="number" id="mm" min="0" max="59" style="width:90px"> min</label><label><input type="number" id="ss" min="0" max="59" style="width:90px"> s</label></div>
       <label>Data <input type="date" id="dt" value="${c?.data||hoje()}" max="${hoje()}"></label></div>
     <div class="cartao"><b>Exercícios feitos fora do app</b><div class="suave">As questões respondidas aqui já são contadas sozinhas.</div>
       <div class="linha"><label>Quantidade <input type="number" id="ex" min="0" style="width:100px"></label><label>Acertos <input type="number" id="ac" min="0" style="width:100px"></label></div></div>
@@ -193,7 +193,7 @@ async function telaRegistrar(sugerido,tipoPedido){
     if(c.doAssunto!==c.assunto){ c.doAssunto=c.assunto; c.app=tempoApp(c.data,c.assunto); } await guardar(); };
   $('#salvar').onclick=async()=>{
     const assunto=$('#as').value, tp=$('#tp').value, data=$('#dt').value||hoje();
-    const digitado=(+$('#hh').value||0)*3600+(+$('#mm').value||0)*60;
+    const digitado=(+$('#hh').value||0)*3600+(+$('#mm').value||0)*60+(+$('#ss').value||0);
     let seg=digitado, ja=0;
     if(!digitado&&c){ seg=segundos(c); ja=Math.min(seg,Math.max(0,tempoApp(c.data,assunto)-c.app)); seg-=ja; }  // não conta duas vezes
     const ex=Math.max(0,Math.round(+$('#ex').value||0)), ac=Math.max(0,Math.round(+$('#ac').value||0));
@@ -228,21 +228,84 @@ function telaRevisoes(){
   });
 }
 
-/* ----- Hoje ----- */
+/* ----- Hoje (com edição de tudo) ----- */
+const campoTempo=s=>{ s=Math.round(s); const h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60;
+  return `<div class="linha"><label><input type="number" data-h min="0" value="${h}" style="width:80px"> h</label><label><input type="number" data-m min="0" max="59" value="${m}" style="width:80px"> min</label><label><input type="number" data-s min="0" max="59" value="${x}" style="width:80px"> s</label></div>`; };
+const lerTempo=d=>Math.max(0,Math.round((+d.querySelector('[data-h]').value||0)*3600+(+d.querySelector('[data-m]').value||0)*60+(+d.querySelector('[data-s]').value||0)));
+const dataOk=s=>/^\d{4}-\d\d-\d\d$/.test(s)&&s<=hoje();
+/* sem nenhum estudo do assunto, as revisões ainda não feitas saem junto */
+async function limparRevisoes(assunto){
+  if(D.estudos.some(x=>x.assunto===assunto)) return;
+  for(const v of pendentes().filter(v=>v.assunto===assunto)){ await apagar('revisoes',v.n); D.revisoes=D.revisoes.filter(x=>x!==v); }
+}
+function editarEstudo(e,dia){
+  const d=janela(`<h3>Editar registro de estudo</h3>
+    <label>Matéria e assunto<br><select data-as style="max-width:100%">${opAssuntos(e.assunto)}</select></label>
+    <label>Tipo de estudo<br><select data-tp>${TIPOS.map(t=>`<option ${t===e.tipo?'selected':''}>${t}</option>`).join('')}</select></label>
+    <b>Tempo</b>${campoTempo(e.seg)}
+    <label>Data <input type="date" data-dt value="${e.data}" max="${hoje()}"></label>
+    <b>Exercícios</b><div class="linha"><label>Quantidade <input type="number" data-ex min="0" value="${e.exercicios||0}" style="width:100px"></label><label>Acertos <input type="number" data-ac min="0" value="${e.acertos||0}" style="width:100px"></label></div>
+    <button class="pri" data-ok>Salvar</button>`);
+  d.querySelector('[data-ok]').onclick=async()=>{
+    const ex=Math.max(0,Math.round(+d.querySelector('[data-ex]').value||0)), ac=Math.max(0,Math.round(+d.querySelector('[data-ac]').value||0)), data=d.querySelector('[data-dt]').value;
+    if(ac>ex) return avisar('Há mais acertos do que exercícios.');
+    if(!dataOk(data)) return avisar('Data inválida.');
+    const antes=e.assunto; e.assunto=d.querySelector('[data-as]').value; e.tipo=d.querySelector('[data-tp]').value; e.seg=lerTempo(d); e.data=data; e.exercicios=ex; e.acertos=ac; e.editado=Date.now();
+    await gravar('estudos',e); let msg='Registro atualizado.';
+    if(antes!==e.assunto){ await limparRevisoes(antes); if(e.tipo!=='revisão' && await agendar(e.assunto,e.data)) msg+=' Revisões do novo assunto agendadas.'; }
+    d.close(); avisar(msg); telaHoje(dia);
+  };
+}
+function editarTempo(t,dia){
+  const d=janela(`<h3>Editar tempo</h3><div class="suave">${esc(atividadeDe(t.caderno))}${D.c.get(t.caderno)?.nome?' · '+esc(D.c.get(t.caderno).nome):''}</div>
+    <label>Matéria e assunto<br><select data-as style="max-width:100%">${opAssuntos(t.assunto)}</select></label>
+    <b>Tempo</b>${campoTempo(t.seg)}
+    <label>Data <input type="date" data-dt value="${t.data}" max="${hoje()}"></label>
+    <button class="pri" data-ok>Salvar</button>`);
+  d.querySelector('[data-ok]').onclick=async()=>{
+    const data=d.querySelector('[data-dt]').value, assunto=d.querySelector('[data-as]').value, seg=lerTempo(d);
+    if(!dataOk(data)) return avisar('Data inválida.');
+    const novoId=`${data}|${assunto}|${t.caderno}`, igual=novoId===t.id?null:D.tempos.find(x=>x.id===novoId);
+    if(novoId!==t.id){ await apagar('tempos',t.id); D.tempos=D.tempos.filter(x=>x!==t); }
+    if(igual){ igual.seg+=seg; await gravar('tempos',igual); }              // já havia tempo igual nesse dia: soma
+    else if(seg){ t.id=novoId; t.data=data; t.assunto=assunto; t.seg=seg; await gravar('tempos',t); if(!D.tempos.includes(t)) D.tempos.push(t); }
+    else if(novoId===t.id){ await apagar('tempos',t.id); D.tempos=D.tempos.filter(x=>x!==t); }
+    d.close(); avisar('Tempo atualizado.'); telaHoje(dia);
+  };
+}
+/* Certo ↔ Errado: muda a letra marcada, então o app inteiro passa a enxergar o novo resultado */
+async function inverterResposta(x){
+  const q=D.q.get(x.qid), g=gab(q);
+  if(acertou(x)){ const o=x.letraAntes&&x.letraAntes!==g&&q.alternativas[x.letraAntes]!==undefined?x.letraAntes:Object.keys(q.alternativas).find(l=>l!==g); x.letraAntes=x.letra; x.letra=o; }
+  else { x.letraAntes=x.letra; x.letra=g; }
+  x.editada=Date.now(); await gravar('respostas',x);
+}
 function telaHoje(dia){
   const h=hoje(); dia=/^\d{4}-\d\d-\d\d$/.test(dia)&&dia<=h?dia:h;
-  const r=resumoPeriodo(dia,dia), regs=D.estudos.filter(e=>e.data===dia);
+  const r=resumoPeriodo(dia,dia), regs=D.estudos.filter(e=>e.data===dia), tmp=D.tempos.filter(t=>t.data===dia&&t.seg),
+        resp=D.a.filter(x=>D.q.get(x.qid)&&hoje(new Date(x.data))===dia);
   tela().innerHTML=`<div class="linha entre"><a class="btn" href="#/hoje/${somarDias(dia,-1)}">◀</a><b>${dia===h?'Hoje':SEMANA[dataDe(dia).getDay()]}, ${br(dia)}</b>
       ${dia<h?`<a class="btn" href="#/hoje/${somarDias(dia,1)}">▶</a>`:'<button disabled>▶</button>'}</div>
     <div class="cartao"><span class="grande">${dur(r.seg)}</span><div>${r.q} questões · ${r.ac} acertos · ${r.q-r.ac} erros${r.q?` · ${pct(r.ac,r.q)}%`:''}</div></div>
     <h2>Por assunto</h2>${[...r.ass].sort((a,b)=>b[1].seg-a[1].seg).map(([a,v])=>`<div class="cartao"><b>${esc(nomeCurto(a))}</b><div class="suave">${[v.seg&&dur(v.seg),v.q&&`${v.q} questões · ${v.ac} acertos · ${v.q-v.ac} erros`].filter(Boolean).join(' · ')}</div></div>`).join('')||'<p class="suave">Nada registrado neste dia.</p>'}
-    ${regs.length?'<h2>Registros</h2>'+regs.map(e=>`<div class="cartao linha entre"><span>${esc(e.tipo)} · ${esc(nomeCurto(e.assunto))}<br><span class="suave">${dur(e.seg)}${e.exercicios?` · ${e.acertos}/${e.exercicios} exercícios`:''}</span></span><button class="perigo" data-n="${e.n}">Apagar</button></div>`).join(''):''}`;
-  tela().querySelectorAll('[data-n]').forEach(b=>b.onclick=async()=>{
+    ${regs.length?'<h2>Registros feitos por mim</h2>'+regs.map(e=>`<div class="cartao linha entre"><span>${esc(e.tipo)} · ${esc(nomeCurto(e.assunto))}<br><span class="suave">${dur(e.seg)}${e.exercicios?` · ${e.acertos}/${e.exercicios} exercícios`:''}</span></span><span class="linha"><button data-ee="${e.n}">✏️ Editar</button><button class="perigo" data-n="${e.n}">Apagar</button></span></div>`).join(''):''}
+    ${tmp.length?'<h2>Tempos medidos pelo app</h2>'+tmp.map(t=>`<div class="cartao linha entre"><span>${esc(atividadeDe(t.caderno))} · ${esc(nomeCurto(t.assunto))}<br><span class="suave">${dur(t.seg)}${D.c.get(t.caderno)?.nome?' · '+esc(D.c.get(t.caderno).nome):''}</span></span><span class="linha"><button data-et="${esc(t.id)}">✏️ Editar</button><button class="perigo" data-dt="${esc(t.id)}">Apagar</button></span></div>`).join(''):''}
+    ${resp.length?`<details><summary><b>Questões respondidas (${resp.length})</b></summary>`+resp.map(x=>{ const q=D.q.get(x.qid), ok=acertou(x); return `<div class="cartao ${ok?'certo':'errado'}"><div class="suave">${esc(nomeCurto(q.assunto))} · marcou ${esc(rotulo(q,x.letra))}${x.editada?' · editada':''}</div><div>${esc(String(q.enunciado).slice(0,110))}…</div>
+      <div class="linha"><b>${ok?'✔ Certo':'✘ Errado'}</b>${gab(q)?`<button data-i="${x.n}">Mudar para ${ok?'Errado':'Certo'}</button>`:''}<button class="perigo" data-ar="${x.n}">Apagar</button></div></div>`; }).join('')+'</details>':''}`;
+  const $$=s=>tela().querySelectorAll(s);
+  $$('[data-n]').forEach(b=>b.onclick=async()=>{
     if(!confirm('Apagar este registro de estudo?')) return;
     const e=D.estudos.find(x=>x.n===+b.dataset.n); await apagar('estudos',e.n); D.estudos=D.estudos.filter(x=>x!==e);
-    // sem nenhum estudo do assunto, as revisões ainda não feitas saem junto
-    if(!D.estudos.some(x=>x.assunto===e.assunto)) for(const v of pendentes().filter(v=>v.assunto===e.assunto)){ await apagar('revisoes',v.n); D.revisoes=D.revisoes.filter(x=>x!==v); }
-    telaHoje(dia);
+    await limparRevisoes(e.assunto); telaHoje(dia);
+  });
+  $$('[data-ee]').forEach(b=>b.onclick=()=>editarEstudo(D.estudos.find(x=>x.n===+b.dataset.ee),dia));
+  $$('[data-et]').forEach(b=>b.onclick=()=>editarTempo(D.tempos.find(x=>x.id===b.dataset.et),dia));
+  $$('[data-dt]').forEach(b=>b.onclick=async()=>{ if(!confirm('Apagar este tempo?')) return; await apagar('tempos',b.dataset.dt); D.tempos=D.tempos.filter(x=>x.id!==b.dataset.dt); telaHoje(dia); });
+  $$('[data-i]').forEach(b=>b.onclick=async()=>{ await inverterResposta(D.a.find(x=>x.n===+b.dataset.i)); telaHoje(dia); tela().querySelector('details')&&(tela().querySelector('details').open=true); });
+  $$('[data-ar]').forEach(b=>b.onclick=async()=>{
+    if(!confirm('Apagar esta resposta? Ela deixa de contar nos acertos, erros e revisões.')) return;
+    await apagar('respostas',+b.dataset.ar); D.a=D.a.filter(x=>x.n!==+b.dataset.ar); D.ultima=new Map(); D.a.forEach(x=>D.ultima.set(x.qid,x));
+    telaHoje(dia); tela().querySelector('details')&&(tela().querySelector('details').open=true);
   });
 }
 
