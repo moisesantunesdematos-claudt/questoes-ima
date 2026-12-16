@@ -24,7 +24,9 @@ function resumoPeriodo(de,ate){
   const dentro=d=>d>=de&&d<=ate;
   for(const t of D.tempos) if(dentro(t.data)) somaTempo(t.assunto,atividadeDe(t.caderno),t.seg);
   for(const e of D.estudos) if(dentro(e.data)){ somaTempo(e.assunto,e.tipo,e.seg); if(e.exercicios){ r.q+=e.exercicios; r.ac+=e.acertos; const i=item(e.assunto); i.q+=e.exercicios; i.ac+=e.acertos; } else item(e.assunto); }
-  for(const x of D.a){ const q=D.q.get(x.qid); if(!q||!dentro(hoje(new Date(x.data)))) continue; const i=item(q.assunto), c=acertou(x)?1:0; r.q++; r.ac+=c; i.q++; i.ac+=c; }
+  // cada questão conta uma vez por dia (vale a última resposta daquele dia), mesmo que seja refeita
+  const doDia=new Map(); for(const x of D.a){ const d=hoje(new Date(x.data)); if(dentro(d)) doDia.set(x.qid+'|'+d,x); }
+  for(const x of doDia.values()){ const q=D.q.get(x.qid); if(!q) continue; const i=item(q.assunto), c=acertou(x)?1:0; r.q++; r.ac+=c; i.q++; i.ac+=c; }
   r.revisoes=D.revisoes.filter(v=>v.feitaEm&&dentro(v.feitaEm)).length;
   return r;
 }
