@@ -78,3 +78,32 @@ section.lido{border-left:4px solid var(--ok)}
 .flutua{position:fixed;right:14px;bottom:14px;z-index:40}
 details summary{cursor:pointer;min-height:32px}
 pre{white-space:pre-wrap}
+
+/* ===== Leitor e editor de PDF ===== */
+main.largo{max-width:none;padding:6px 6px 8px}
+.leitor{display:flex;flex-direction:column;gap:4px}
+.lbarra{display:flex;flex-direction:column;gap:4px;background:var(--fundo)}
+.lbarra .linha{gap:6px;flex-wrap:wrap;align-items:center}
+.lbarra button{padding:6px 10px;min-height:42px}
+.lbarra button.sel{outline:3px solid var(--cor)}
+.lbarra .paleta{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}
+.lbarra button.cor{width:36px;height:36px;min-height:0;padding:0;border-radius:50%;border:2px solid var(--borda)}
+.lbarra button.cor.sel{outline:3px solid var(--cor)}
+.lbarra .corlivre{width:40px;height:36px;padding:0;border:none;background:none}
+.lbarra .slid{display:inline-flex;gap:6px;align-items:center}
+.lbarra .slid input{width:150px}
+#parea{overflow:auto;background:#6b6f69;border-radius:8px;position:relative}
+#paginas{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px;width:max-content;min-width:100%}
+.pg{position:relative;background:#fff;box-shadow:0 1px 6px #0007;flex:none}
+.pg canvas{position:absolute;left:0;top:0;width:100%;height:100%}
+.pg .textLayer{position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;line-height:1;text-align:initial}
+.pg .textLayer span,.pg .textLayer br{color:transparent;position:absolute;white-space:pre;cursor:text;transform-origin:0 0}
+.pg .textLayer ::selection{background:rgba(30,110,255,.35)}
+.pg svg.anot{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+.desenhando .pg svg.anot{pointer-events:auto;touch-action:none}
+.desenhando .pg .textLayer{pointer-events:none;user-select:none}
+.lbarra button.ferr{font-size:1.25em;padding:4px 12px}
+.lbarra .nomeferr{font-size:.85em;color:var(--suave)}
+.lbarra button{min-height:40px}
+#opcs{min-height:50px}
+.slidCaneta{display:inline-flex;gap:6px;align-items:center;padding:0 6px}.slidCaneta input{width:120px}

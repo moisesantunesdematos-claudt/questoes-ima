@@ -248,13 +248,13 @@ function rotear(){ return fila=fila.then(desenharRota).catch(e=>{ console.error(
 async function desenharRota(){
   const [,r='',a,b]=location.hash.split('/');
   document.onselectionchange=null;
-  await Crono.parar(); clearInterval(relogio); Caneta.sair(); document.querySelectorAll('dialog').forEach(d=>d.remove());
+  await Crono.parar(); clearInterval(relogio); Caneta.sair(); window.sairLeitor&&sairLeitor(); document.querySelectorAll('dialog').forEach(d=>d.remove());
   await carregar();
-  const titulos={'':'Moisés Estuda',flashcards:'Flashcards',baralho:'Baralho',estudar:'Estudar cartões',exportarf:'Exportar para flashcards',simulado:'Simulado',resultado:'Resultado',leis:'Lei seca',lei:'Lei seca',busca:'Busca',favoritos:'Favoritos',registrar:'Registrar estudo',revisoes:'Revisões',hoje:'Hoje',acompanhar:'Acompanhamento',cadernos:'Cadernos',c:'Caderno',q:'Questão',novo:'Caderno personalizado',exportar:'Exportar assunto',resumos:'Resumos',importar:'Importar',backup:'Backup',ajuda:'Ajuda'};
+  const titulos={'':'Moisés Estuda',flashcards:'Flashcards',baralho:'Baralho',estudar:'Estudar cartões',exportarf:'Exportar para flashcards',simulado:'Simulado',resultado:'Resultado',leis:'Lei seca',lei:'Lei seca',busca:'Busca',favoritos:'Favoritos',registrar:'Registrar estudo',revisoes:'Revisões',hoje:'Hoje',pdfs:'Leitor de PDF',pdf:'Leitor de PDF',acompanhar:'Acompanhamento',cadernos:'Cadernos',c:'Caderno',q:'Questão',novo:'Caderno personalizado',exportar:'Exportar assunto',resumos:'Resumos',importar:'Importar',backup:'Backup',ajuda:'Ajuda'};
   document.getElementById('titulo').textContent=titulos[r]??'Moisés Estuda';
   const v=document.getElementById('voltar'); v.hidden=r==='';
   const paraCadernos=['q','c','novo','exportar'].includes(r);
-  const pai={revisoes:['acompanhar','Acompanhamento'],baralho:['flashcards','Baralhos'],estudar:['flashcards','Baralhos'],exportarf:['flashcards','Baralhos'],lei:['leis','Lei seca'],resultado:['simulado','Simulados']}[r];
+  const pai={revisoes:['acompanhar','Acompanhamento'],baralho:['flashcards','Baralhos'],estudar:['flashcards','Baralhos'],exportarf:['flashcards','Baralhos'],lei:['leis','Lei seca'],resultado:['simulado','Simulados'],pdf:['pdfs','PDFs']}[r];
   v.href=paraCadernos?'#/cadernos':pai?'#/'+pai[0]:'#/'; v.textContent=paraCadernos?'← Cadernos':pai?'← '+pai[1]:'← Voltar';
   const id=a?decodeURIComponent(a):'';
   window.scrollTo(0,0);
@@ -264,6 +264,7 @@ async function desenharRota(){
   else if(r==='simulado') await telaSimulado(); else if(r==='resultado') await telaResultado(id); else if(r==='leis') await telaLeis(); else if(r==='lei') await telaLei(id);
    else if(r==='busca') await telaBusca(); else if(r==='favoritos') await telaFavoritos(); else if(r==='revisoes') telaRevisoes(); else if(r==='hoje') telaHoje(id);
   else if(r==='acompanhar') telaAcompanhar(a); else if(r==='novo') telaNovo(); else if(r==='exportar') telaExportar(); else if(r==='resumos') telaResumos();
+  else if(r==='pdfs') await telaPdfs(); else if(r==='pdf') await telaPdf(id);
   else if(r==='importar') telaImportar(a); else if(r==='backup') await telaBackup(); else if(r==='ajuda') await telaAjuda();
   else await telaInicio();
 }

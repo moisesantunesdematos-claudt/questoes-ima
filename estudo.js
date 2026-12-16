@@ -14,7 +14,7 @@ const inicioSemana=s=>somarDias(s,-((dataDe(s).getDay()+6)%7));   // semana come
 const dur=s=>formatarTempo(Math.round(s));   // horas, minutos e segundos
 const pct=(a,t)=>t?Math.round(a*100/t):null;
 const nomeCurto=a=>ASSUNTOS[a]?.nome||'Sem assunto';
-const atividadeDe=c=>c==='simulado'?'simulado':c==='cards'?'flashcards':c.startsWith('lei-')?'lei seca':'exercícios';
+const atividadeDe=c=>c==='simulado'?'simulado':c==='cards'?'flashcards':c.startsWith('lei-')?'lei seca':c.startsWith('pdf-')?'leitura de apostila':'exercícios';
 
 /* ----- Números de um período ----- */
 function resumoPeriodo(de,ate){
@@ -144,6 +144,7 @@ async function telaInicio(){
       ${link('#/resumos','📝 Resumos',`${D.r.size} resumos`)}
     </div>
     <h2>Mais</h2><div class="grade">
+      ${link('#/pdfs','📄 Leitor e editor de PDF','ler, anotar e exportar')}
       ${link('#/leis','⚖️ Lei seca',`${LEIS.length} leis e decretos`)}
       ${link('#/simulado','📝 Simulados','60 questões')}
       ${link('#/hoje','📅 Hoje',[feito.seg&&dur(feito.seg),feito.q&&`${feito.q} questões`].filter(Boolean).join(' · ')||'nada ainda')}
@@ -257,7 +258,7 @@ function editarEstudo(e,dia){
   };
 }
 function editarTempo(t,dia){
-  const d=janela(`<h3>Editar tempo</h3><div class="suave">${esc(atividadeDe(t.caderno))}${D.c.get(t.caderno)?.nome?' · '+esc(D.c.get(t.caderno).nome):''}</div>
+  const d=janela(`<h3>Editar tempo</h3><div class="suave">${esc(atividadeDe(t.caderno))}${(D.c.get(t.caderno)?.nome||t.nome)?' · '+esc(D.c.get(t.caderno)?.nome||t.nome):''}</div>
     <label>Matéria e assunto<br><select data-as style="max-width:100%">${opAssuntos(t.assunto)}</select></label>
     <b>Tempo</b>${campoTempo(t.seg)}
     <label>Data <input type="date" data-dt value="${t.data}" max="${hoje()}"></label>
@@ -289,7 +290,7 @@ function telaHoje(dia){
     <div class="cartao"><span class="grande">${dur(r.seg)}</span><div>${r.q} questões · ${r.ac} acertos · ${r.q-r.ac} erros${r.q?` · ${pct(r.ac,r.q)}%`:''}</div></div>
     <h2>Por assunto</h2>${[...r.ass].sort((a,b)=>b[1].seg-a[1].seg).map(([a,v])=>`<div class="cartao"><b>${esc(nomeCurto(a))}</b><div class="suave">${[v.seg&&dur(v.seg),v.q&&`${v.q} questões · ${v.ac} acertos · ${v.q-v.ac} erros`].filter(Boolean).join(' · ')}</div></div>`).join('')||'<p class="suave">Nada registrado neste dia.</p>'}
     ${regs.length?'<h2>Registros feitos por mim</h2>'+regs.map(e=>`<div class="cartao linha entre"><span>${esc(e.tipo)} · ${esc(nomeCurto(e.assunto))}<br><span class="suave">${dur(e.seg)}${e.exercicios?` · ${e.acertos}/${e.exercicios} exercícios`:''}</span></span><span class="linha"><button data-ee="${e.n}">✏️ Editar</button><button class="perigo" data-n="${e.n}">Apagar</button></span></div>`).join(''):''}
-    ${tmp.length?'<h2>Tempos medidos pelo app</h2>'+tmp.map(t=>`<div class="cartao linha entre"><span>${esc(atividadeDe(t.caderno))} · ${esc(nomeCurto(t.assunto))}<br><span class="suave">${dur(t.seg)}${D.c.get(t.caderno)?.nome?' · '+esc(D.c.get(t.caderno).nome):''}</span></span><span class="linha"><button data-et="${esc(t.id)}">✏️ Editar</button><button class="perigo" data-dt="${esc(t.id)}">Apagar</button></span></div>`).join(''):''}
+    ${tmp.length?'<h2>Tempos medidos pelo app</h2>'+tmp.map(t=>`<div class="cartao linha entre"><span>${esc(atividadeDe(t.caderno))} · ${esc(nomeCurto(t.assunto))}<br><span class="suave">${dur(t.seg)}${(D.c.get(t.caderno)?.nome||t.nome)?' · '+esc(D.c.get(t.caderno)?.nome||t.nome):''}</span></span><span class="linha"><button data-et="${esc(t.id)}">✏️ Editar</button><button class="perigo" data-dt="${esc(t.id)}">Apagar</button></span></div>`).join(''):''}
     ${resp.length?`<details><summary><b>Questões respondidas (${resp.length})</b></summary>`+resp.map(x=>{ const q=D.q.get(x.qid), ok=acertou(x); return `<div class="cartao ${ok?'certo':'errado'}"><div class="suave">${esc(nomeCurto(q.assunto))} · marcou ${esc(rotulo(q,x.letra))}${x.editada?' · editada':''}</div><div data-v="${x.n}" style="cursor:pointer">${esc(String(q.enunciado).slice(0,110))}…</div>
       <div class="linha"><b>${ok?'✔ Certo':'✘ Errado'}</b><button data-v="${x.n}">🔍 Ver questão inteira</button>${gab(q)?`<button data-i="${x.n}">Mudar para ${ok?'Errado':'Certo'}</button>`:''}<button class="perigo" data-ar="${x.n}">Apagar</button></div></div>`; }).join('')+'</details>':''}`;
   const $$=s=>tela().querySelectorAll(s);
