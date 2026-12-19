@@ -76,6 +76,7 @@ async function importarQuestoes(textos){
     if(!r.blocos.length && !r.falhas.length) rel.recusadas.push(`${origem}: nenhum bloco de questões`);
   }
   const questoes=new Map((await todos('questoes')).map(q=>[q.id,q]));
+  const excluidas=new Set((await pegar('config','excluidas'))?.valor||[]);   // questões que o usuário apagou não voltam
   const porCodigo=new Map(), porProva=new Map(), porTexto=new Map();
   const indexar=q=>{ (q.codigos||[]).forEach(c=>porCodigo.set(c,q.id)); if(chaveProva(q)) porProva.set(chaveProva(q),q.id); porTexto.set(chaveTexto(q),q.id); };
   questoes.forEach(indexar);
@@ -97,6 +98,7 @@ async function importarQuestoes(textos){
     (b.questoes||[]).forEach((orig,i)=>{
       const q=validar(orig);
       if(typeof q==='string'){ rel.recusadas.push(`${nome}, questão ${orig.ordem??i+1}: ${q}`); return; }
+      if(q.codigo && excluidas.has(q.codigo)) return;
       let id = q.codigo && porCodigo.get(q.codigo);
       for(const cand of [chaveProva(q)&&porProva.get(chaveProva(q)), porTexto.get(chaveTexto(q))]){
         if(id || !cand) continue;

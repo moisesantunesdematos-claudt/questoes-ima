@@ -10,27 +10,6 @@ function janela(html){
   document.body.append(d); d.querySelector('[data-fechar]').onclick=()=>d.close(); d.onclose=()=>d.remove(); d.showModal(); return d;
 }
 
-/* Balão com a questão inteira: dá para ver tudo e trocar a alternativa marcada */
-function janelaResposta(x,depois){
-  const q=D.q.get(x.qid), g=gab(q);
-  const d=janela(`<h3>${esc(nomeAssunto(q.assunto))}</h3><div class="suave">${esc([q.banca,q.ano,q.orgao].filter(Boolean).join(' · '))} <small>· ${esc(q.id)}</small></div>
-    <div class="cartao enunciado">${esc(q.enunciado)}</div><div data-alts></div><div data-info></div>
-    <p class="suave">Toque na alternativa que você queria marcar para corrigir a sua resposta.</p>`);
-  const info=d.querySelector('[data-info]'), pintar=()=>{
-    d.querySelectorAll('.opc').forEach(o=>{ o.classList.toggle('certo',o.dataset.l===g); o.classList.toggle('errado',o.dataset.l===x.letra&&o.dataset.l!==g); o.classList.toggle('marcada',o.dataset.l===x.letra); });
-    info.innerHTML=`<div class="cartao ${acertou(x)?'certo':'errado'}"><b>${acertou(x)?'✅ Certo':'❌ Errado'}</b> · você marcou ${esc(rotulo(q,x.letra))} · gabarito ${esc(rotulo(q,g))}${x.editada?' · corrigida':''}</div>`; };
-  for(const [l,t] of Object.entries(q.alternativas)){
-    const b=el(`<div class="alt"><button class="opc" data-l="${l}">${ehCE(q)?'':`<b>${l})</b> `}${esc(t)}</button></div>`);
-    b.querySelector('.opc').onclick=async()=>{
-      if(x.letra===l) return;
-      x.letraAntes=x.letra; x.letra=l; x.editada=Date.now(); if(acertou(x)) delete x.motivo;
-      await gravar('respostas',x); pintar(); avisar('Resposta corrigida.'); if(depois) depois();
-    };
-    d.querySelector('[data-alts]').append(b);
-  }
-  pintar(); return d;
-}
-
 /* Dados carregados uma vez por tela */
 let D={};
 async function carregar(){
@@ -172,7 +151,7 @@ async function telaQuestao(cid,idx){
     ${avulsa?'<button id="retorno">↩ Voltar para onde eu estava</button>':''}
     <p class="suave">${cab} <small>· ${esc(q.id)}${(q.codigos||[]).filter(c=>c!==q.id).length?' (também '+q.codigos.filter(c=>c!==q.id).map(esc).join(', ')+')':''}</small></p>
     <div class="linha"><span>⏱ <b id="tempo">0s</b></span><button id="pausa">⏸ Pausar</button>
-      <button id="estrela"></button><button id="card">🃏 Criar flashcard</button><button id="trocar">🔁 Alterar gabarito</button></div>
+      <button id="estrela"></button><button id="card">🃏 Criar flashcard</button><button id="trocar">🔁 Alterar gabarito</button><button id="excluir" class="perigo">🗑 Excluir questão</button></div>
     ${q.desatualizada?'<div class="alerta">⚠️ Questão desatualizada.</div>':''}
     ${q.alerta?`<div class="alerta">⚠️ ${esc(q.alerta)}</div>`:''}
     ${m.gab?`<div class="alerta">Gabarito alterado por você (original: ${esc(rotulo(q,q.gabarito))}).${m.gab.motivo?' Motivo: '+esc(m.gab.motivo):''}</div>`:''}
@@ -197,15 +176,12 @@ async function telaQuestao(cid,idx){
   const mostrarResposta=()=>{
     const chute=resposta.chute; escolha=resposta.letra;
     $('#responder').disabled=true;
-    const certo=acertou(resposta), res=$('#resultado'); res.innerHTML='';
-    tela().querySelectorAll('.opc').forEach(o=>{ o.classList.remove('certo','errado'); o.classList.toggle('marcada',o.dataset.l===escolha); if(o.dataset.l===gab(q)) o.classList.add('certo'); else if(o.dataset.l===escolha) o.classList.add('errado'); });
-    res.append(el(`<div class="cartao ${certo?'certo':'errado'}"><b>${certo?'✅ Certo!':'❌ Errado.'}</b> Gabarito: ${rotulo(q,gab(q))}${chute?' · marcada para revisar':''}${resposta.editada?' · corrigida':''}</div>`));
-    const fix=el('<div class="linha"><button data-fix>✏️ Marquei sem querer? Corrigir minha resposta</button></div>');
-    fix.querySelector('button').onclick=()=>janelaResposta(resposta,mostrarResposta);
-    res.append(fix);
+    const certo=acertou(resposta), res=$('#resultado');
+    tela().querySelectorAll('.opc').forEach(o=>{ if(o.dataset.l===gab(q)) o.classList.add('certo'); else if(o.dataset.l===escolha) o.classList.add('errado'); });
+    res.append(el(`<div class="cartao ${certo?'certo':'errado'}"><b>${certo?'✅ Certo!':'❌ Errado.'}</b> Gabarito: ${rotulo(q,gab(q))}${chute?' · marcada para revisar':''}</div>`));
     if(!certo){
       const mot=el('<div class="linha"><span>Motivo:</span></div>');
-      ['não sabia','confundi','desatenção','chute'].forEach(t=>{ const b=el(`<button class="${resposta.motivo===t?'pri':''}">${t}</button>`); b.onclick=async()=>{ resposta.motivo=t; await gravar('respostas',resposta); mot.querySelectorAll('button').forEach(x=>x.classList.toggle('pri',x===b)); }; mot.append(b); });
+      ['não sabia','confundi','desatenção','chute'].forEach(t=>{ const b=el(`<button>${t}</button>`); b.onclick=async()=>{ resposta.motivo=t; await gravar('respostas',resposta); mot.querySelectorAll('button').forEach(x=>x.classList.toggle('pri',x===b)); }; mot.append(b); });
       res.append(mot);
     }
     res.append(blocoResumo(q));
@@ -233,6 +209,18 @@ async function telaQuestao(cid,idx){
     const r=D.r.get(q.id);
     const d=janela(`<h3>Novo flashcard</h3><label>Frente<textarea data-f>${esc(q.enunciado)}</textarea></label><label>Verso<textarea data-v>${esc(q.alternativas[gab(q)]+(r?'\n\n'+r.texto:''))}</textarea></label><button class="pri" data-s>Salvar cartão</button>`);
     d.querySelector('[data-s]').onclick=async()=>{ await gravar('flashcards',{assunto:q.assunto,qid:q.id,frente:d.querySelector('[data-f]').value,verso:d.querySelector('[data-v]').value,criado:Date.now()}); d.close(); avisar('Cartão salvo.'); };
+  };
+  $('#excluir').onclick=async()=>{
+    if(!confirm('Excluir esta questão do app? Ela sai dos cadernos, junto com as respostas, o resumo, as marcas e os flashcards dela. Não volta ao importar os mesmos arquivos.')) return;
+    const ops=[['questoes',q.id,true],['marcas',q.id,true],['resumos',q.id,true]];
+    for(const x of D.a) if(x.qid===q.id) ops.push(['respostas',x.n,true]);
+    for(const f of D.f) if(f.qid===q.id) ops.push(['flashcards',f.n,true]);
+    for(const c of D.c.values()) if(c.itens.some(x=>x.qid===q.id)){ c.itens=c.itens.filter(x=>x.qid!==q.id); ops.push(['cadernos',c]); }
+    if(D.fav.has('q:'+q.id)) ops.push(['favoritos','q:'+q.id,true]);
+    const excl=(await pegar('config','excluidas'))?.valor||[];
+    ops.push(['config',{chave:'excluidas',valor:[...new Set([...excl,...(q.codigos||[])])]}]);
+    await transacao(ops);
+    avisar('Questão excluída.'); location.hash='#/cadernos';
   };
   $('#trocar').onclick=()=>{
     const d=janela(`<h3>Alterar gabarito</h3><p>Original: <b>${esc(q.gabarito)}</b></p>
