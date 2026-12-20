@@ -143,7 +143,7 @@ function blocoResumo(q){
     if(b) b.onclick=async()=>{ await marcar(q.id,{gab:r.gabarito===q.gabarito?null:{letra:r.gabarito,motivo:'do resumo',data:Date.now()}}); avisar('Gabarito atualizado.'); rotear(); };
     caixa.append(av);
   }
-  caixa.append(corpoResumo(r));
+  const areaR=el('<div class="areaCaneta"></div>'); areaR.append(corpoResumo(r)); caixa.append(areaR);
   const acoes=el('<div class="linha"><button data-fc>🃏 Flashcard do resumo</button></div>');
   acoes.prepend(botaoFav('r:'+q.id));
   acoes.querySelector('[data-fc]').onclick=()=>editarCartao({assunto:q.assunto,qid:q.id,frente:q.enunciado,verso:r.texto});
@@ -184,6 +184,7 @@ async function telaQuestao(cid,idx){
     <details><summary>📝 Rascunho (não é salvo)</summary><textarea></textarea></details>
     <div class="linha"><button id="ante">◀ Anterior</button><button id="prox">Próxima ▶</button></div>`;
   const $=s=>tela().querySelector(s);
+  const modoCan=(await pegar('config','caneta'))?.valor;   // modo da caneta (vale também para os resumos)
   let escolha=null, resposta=null;
   for(const [l,t] of Object.entries(q.alternativas)){
     const linha=el(`<div class="alt"><button class="tesoura" aria-label="Eliminar alternativa ${l}" ${ehCE(q)?'hidden':''}>✂️</button><button class="opc" data-l="${l}">${ehCE(q)?'':`<b>${l})</b> `}${esc(t)}</button></div>`);
@@ -195,6 +196,7 @@ async function telaQuestao(cid,idx){
   pintarEstrela(); $('#estrela').onclick=async()=>{ await marcar(q.id,{estrela:!D.m.get(q.id)?.estrela}); pintarEstrela(); };
   $('#card').after(botaoFav('q:'+q.id));
   const mostrarResposta=()=>{
+    CanetaResumo.sair();   // guarda o desenho do resumo anterior antes de trocar
     const chute=resposta.chute; escolha=resposta.letra;
     $('#responder').disabled=true;
     const certo=acertou(resposta), res=$('#resultado'); res.innerHTML='';
@@ -209,6 +211,8 @@ async function telaQuestao(cid,idx){
       res.append(mot);
     }
     res.append(blocoResumo(q));
+    const areaRes=res.querySelector('.resumo .areaCaneta');
+    if(areaRes) CanetaResumo.iniciar(areaRes,modoCan,'r:'+q.id);
   };
   $('#responder').onclick=async()=>{
     $('#responder').disabled=true;

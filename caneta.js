@@ -1,16 +1,43 @@
-/* ===== Modo caneta: desenha sobre a questão (caneta, marca-texto, borracha). Nada é salvo em disco: some ao sair dos cadernos. =====
+/* ===== Modo caneta: desenha sobre a questão e sobre o resumo (caneta, marca-texto, borracha). Nada é salvo em disco.
+   Uma caneta só para tudo: a barraCan e as escolhas (cor, ferramenta, grossura, tipo de caneta) valem em todas as áreas.
    Funciona com dedo, caneta capacitiva simples e caneta Xiaomi. */
-const Caneta = (()=>{
-  let area, cv, cx, barra, obs, ligada=false, ferr='preto', tracos=[], atual=null, viuPen=false;
-  let toques=new Map(), penAbaixada=false, penFim=0, modo='auto', larg=0, jan=0;
-  let formaK='rect', corForma='vermelho', ultPen='preto';
-  const guardadas=new Map(); let chave=null;   // anotações de cada questão, enquanto estiver nos cadernos
-  const larguras={pen:2.6,marc:20,forma:2.6,borracha:26};
-  const CORES={preto:'#111',vermelho:'#d32f2f',azul:'#1565c0',amarelo:'#ffd600',verde:'#00c853'};
-  const ehMarc=f=>f==='amarelo'||f==='verde';
-  const chaveL=f=>f==='borracha'?'borracha':f==='forma'?'forma':ehMarc(f)?'marc':'pen';
-  const escuro=()=>document.documentElement.dataset.tema==='escuro';
-  const usaPen=()=> modo==='xiaomi' || (modo==='auto' && viuPen);
+const CORES={preto:'#111',vermelho:'#d32f2f',azul:'#1565c0',amarelo:'#ffd600',verde:'#00c853'};
+const larguras={pen:2.6,marc:20,forma:2.6,borracha:26};     // grossuras (valem para todas as áreas)
+const S={ligada:false, ferr:'preto', ultPen:'preto', formaK:'rect', corForma:'vermelho', modo:'auto', viuPen:false};  // estado compartilhado
+const vivas=new Set();          // áreas com caneta montada na tela
+const guardadas=new Map();      // desenho de cada área (chave = questão ou resumo), enquanto estiver nos cadernos
+let ativa=null, barraCan=null;     // área que recebeu o último toque; barraCan única
+const ehMarc=f=>f==='amarelo'||f==='verde';
+const chaveL=f=>f==='borracha'?'borracha':f==='forma'?'forma':ehMarc(f)?'marc':'pen';
+const escuro=()=>document.documentElement.dataset.tema==='escuro';
+const usaPen=()=> S.modo==='xiaomi' || (S.modo==='auto' && S.viuPen);
+const ROTULO_MODO={auto:'Automático',simples:'Dedo / caneta simples',xiaomi:'Caneta Xiaomi'};
+const alvo=()=> ativa || [...vivas].pop() || null;
+
+function renderBarra(){
+  if(!barraCan) return;
+  const a=alvo();
+  barraCan.innerHTML='';
+  const b=(txt,acao,sel,rotulo)=>{ const x=document.createElement('button'); x.textContent=txt; x.title=rotulo||txt; x.setAttribute('aria-label',rotulo||txt); if(sel)x.className='sel'; x.onclick=acao; barraCan.append(x); return x; };
+  b(S.ligada?'✏️ Desligar':'✏️ Caneta',()=>{ S.ligada=!S.ligada; for(const x of vivas) x.atualizar(); renderBarra(); },S.ligada,'Modo caneta');
+  if(!S.ligada) return;
+  [['⚫','preto','Caneta preta'],['🔴','vermelho','Caneta vermelha'],['🔵','azul','Caneta azul'],['🟨','amarelo','Marca-texto amarelo'],['🟩','verde','Marca-texto verde']]
+    .forEach(([i,f,r])=>b(i,()=>{ if(S.ferr==='forma') S.corForma=f; else{ S.ferr=f; S.ultPen=f; } renderBarra(); },S.ferr==='forma'?S.corForma===f:S.ferr===f,r));
+  b('🧽',()=>{S.ferr='borracha';renderBarra();},S.ferr==='borracha','Borracha');
+  b('🖊',()=>{S.ferr=S.ultPen;renderBarra();},S.ferr!=='forma'&&S.ferr!=='borracha','Voltar à caneta');
+  b('↶',()=>a?.desfazer(),false,'Desfazer o último traço');
+  b('🗑️',()=>a?.apagar(),false,'Limpar tudo');
+  const lb=document.createElement('label'); lb.className='slidCaneta'; const k=chaveL(S.ferr);
+  lb.innerHTML=`Grossura <input type="range" min="1" max="${k==='borracha'||k==='marc'?60:20}" step="0.5" value="${larguras[k]}"> <b>${larguras[k]}</b>`;
+  lb.querySelector('input').oninput=e=>{ larguras[k]=+e.target.value; lb.querySelector('b').textContent=e.target.value; };
+  barraCan.append(lb);
+  b('👆 '+ROTULO_MODO[S.modo],()=>{ S.modo=S.modo==='auto'?'simples':S.modo==='simples'?'xiaomi':'auto'; try{ gravar('config',{chave:'caneta',valor:S.modo}); }catch{} renderBarra(); },false,'Tipo de caneta: toque para trocar');
+}
+
+function criarCaneta(){
+  let area, cv, cx, obs, tracos=[], atual=null, chave=null, larg=0, jan=0;
+  let toques=new Map(), penAbaixada=false, penFim=0;
+  const self={};
   function medir(){
     const w=area.clientWidth,h=area.clientHeight;
     const dpr=Math.min(window.devicePixelRatio||1, Math.sqrt(12e6/Math.max(1,w*h)));  // limite do canvas
@@ -48,8 +75,9 @@ const Caneta = (()=>{
   function desenhar(){ if(!cx) return; cx.clearRect(0,0,cv.width,cv.height); tracos.forEach(riscar); if(atual) riscar(atual); }
   const ponto=e=>{ const r=cv.getBoundingClientRect(); return [e.clientX-r.left,e.clientY-r.top]; };
   function baixar(e){
-    if(!ligada) return;
-    if(e.pointerType==='pen'){ viuPen=true; if(modo==='simples'){} else penAbaixada=true; }
+    if(!S.ligada) return;
+    ativa=self;
+    if(e.pointerType==='pen'){ S.viuPen=true; if(S.modo==='simples'){} else penAbaixada=true; }
     if(e.pointerType==='touch'){
       if(penAbaixada || Date.now()-penFim<500) return;              // palma
       toques.set(e.pointerId,[e.clientX,e.clientY]);
@@ -58,8 +86,8 @@ const Caneta = (()=>{
     } else if(e.button>0) return;
     cv.setPointerCapture(e.pointerId);
     const p=ponto(e);
-    atual= ferr==='forma' ? {f:'forma',k:formaK,cor:corForma,w:larguras.forma,id:e.pointerId,a:p,b:p}
-                          : {f:ferr,w:larguras[chaveL(ferr)],id:e.pointerId,p:[p]};
+    atual= S.ferr==='forma' ? {f:'forma',k:S.formaK,cor:S.corForma,w:larguras.forma,id:e.pointerId,a:p,b:p}
+                            : {f:S.ferr,w:larguras[chaveL(S.ferr)],id:e.pointerId,p:[p]};
     desenhar(); e.preventDefault();
   }
   function mover(e){
@@ -81,39 +109,37 @@ const Caneta = (()=>{
       desenhar();
     }
   }
-  const ROTULO_MODO={auto:'Automático',simples:'Dedo / caneta simples',xiaomi:'Caneta Xiaomi'};
-  function montarBarra(){
-    barra.innerHTML='';
-    const b=(txt,acao,sel,rotulo)=>{ const x=document.createElement('button'); x.textContent=txt; x.title=rotulo||txt; x.setAttribute('aria-label',rotulo||txt); if(sel)x.className='sel'; x.onclick=acao; barra.append(x); return x; };
-    b(ligada?'✏️ Desligar':'✏️ Caneta',()=>{ ligada=!ligada; cv.classList.toggle('ativa',ligada); if(ligada&&area.clientWidth!==larg) medir(); montarBarra(); },ligada,'Modo caneta');
-    if(!ligada) return;
-    [['⚫','preto','Caneta preta'],['🔴','vermelho','Caneta vermelha'],['🔵','azul','Caneta azul'],['🟨','amarelo','Marca-texto amarelo'],['🟩','verde','Marca-texto verde']]
-      .forEach(([i,f,r])=>b(i,()=>{ if(ferr==='forma') corForma=f; else{ ferr=f; ultPen=f; } montarBarra(); },ferr==='forma'?corForma===f:ferr===f,r));
-    b('🧽',()=>{ferr='borracha';montarBarra();},ferr==='borracha','Borracha');
-    b('🖊',()=>{ferr=ultPen;montarBarra();},ferr!=='forma'&&ferr!=='borracha','Voltar à caneta');
-    b('↶',()=>{ tracos.pop(); atual=null; desenhar(); },false,'Desfazer o último traço');
-    b('🗑️',()=>{tracos=[];atual=null;desenhar();},false,'Limpar tudo');
-    const lb=document.createElement('label'); lb.className='slidCaneta'; const k=chaveL(ferr);
-    lb.innerHTML=`Grossura <input type="range" min="1" max="${k==='borracha'||k==='marc'?60:20}" step="0.5" value="${larguras[k]}"> <b>${larguras[k]}</b>`;
-    lb.querySelector('input').oninput=e=>{ larguras[k]=+e.target.value; lb.querySelector('b').textContent=e.target.value; };
-    barra.append(lb);
-    b('👆 '+ROTULO_MODO[modo],()=>{ modo=modo==='auto'?'simples':modo==='simples'?'xiaomi':'auto'; try{ gravar('config',{chave:'caneta',valor:modo}); }catch{} montarBarra(); },false,'Tipo de caneta: toque para trocar');
+  // altura muda quando a barraCan do Chrome aparece/some: só limpa se a LARGURA mudar
+  function redim(){ if(innerWidth!==jan){ jan=innerWidth; self.limpar(); } }
+  function sair(){
+    if(chave&&cv) guardadas.set(chave,{tracos:tracos.slice(),larg});
+    chave=null; obs?.disconnect(); removeEventListener('resize',redim);
+    vivas.delete(self); cv?.remove(); cv=cx=area=null; tracos=[]; atual=null; toques.clear(); penAbaixada=false;
+    if(ativa===self) ativa=null;
+    if(!vivas.size){ barraCan?.remove(); barraCan=null; }
   }
-  function sair(){ if(chave&&cv) guardadas.set(chave,{tracos:tracos.slice(),larg}); chave=null; barra?.remove(); obs?.disconnect(); removeEventListener('resize',redim); barra=cv=cx=area=null; tracos=[]; atual=null; ligada=false; toques.clear(); penAbaixada=false; }
-  // altura muda quando a barra do Chrome aparece/some: só limpa se a LARGURA mudar
-  function redim(){ if(innerWidth!==jan){ jan=innerWidth; limpar(); } }
-  function limpar(){ if(!area) return; tracos=[]; atual=null; medir(); }
   function iniciar(el,modoCfg,id){
-    sair(); area=el; modo=modoCfg||'auto'; jan=innerWidth; chave=id||null;
+    sair(); area=el; S.modo=modoCfg||'auto'; jan=innerWidth; chave=id||null;
     cv=document.createElement('canvas'); area.append(cv);
     cv.addEventListener('pointerdown',baixar); cv.addEventListener('pointermove',mover);
     cv.addEventListener('pointerup',soltar); cv.addEventListener('pointercancel',soltar);
-    barra=document.createElement('div'); barra.id='barraCaneta'; document.body.append(barra);
-    medir(); montarBarra();
+    vivas.add(self);
+    medir(); self.atualizar();
     const g=chave&&guardadas.get(chave); if(g&&g.larg===larg){ tracos=g.tracos.slice(); desenhar(); }
-    obs=new ResizeObserver(()=>{ if(!area) return; if(area.clientWidth!==larg) limpar(); else if(Math.abs(area.clientHeight-parseFloat(cv.style.height))>2) medir(); });
+    obs=new ResizeObserver(()=>{ if(!area) return; if(area.clientWidth!==larg) self.limpar(); else if(Math.abs(area.clientHeight-parseFloat(cv.style.height))>2) medir(); });
     obs.observe(area);
     addEventListener('resize',redim);
+    if(!barraCan){ barraCan=document.createElement('div'); barraCan.id='barraCaneta'; document.body.append(barraCan); }
+    renderBarra();
   }
-  return {iniciar,sair,limpar,esquecer:()=>guardadas.clear()};
-})();
+  return Object.assign(self,{
+    iniciar, sair,
+    limpar:()=>{ if(!area) return; tracos=[]; atual=null; medir(); },
+    atualizar:()=>{ cv.classList.toggle('ativa',S.ligada); if(S.ligada&&area.clientWidth!==larg) medir(); },
+    desfazer:()=>{ tracos.pop(); atual=null; desenhar(); },
+    apagar:()=>{ tracos=[]; atual=null; desenhar(); },
+    esquecer:()=>{ guardadas.clear(); S.ligada=false; },
+  });
+}
+const Caneta=criarCaneta();          // perguntas
+const CanetaResumo=criarCaneta();    // resumos: mesma caneta, mesma barraCan

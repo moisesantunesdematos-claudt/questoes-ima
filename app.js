@@ -248,7 +248,7 @@ function rotear(){ return fila=fila.then(desenharRota).catch(e=>{ console.error(
 async function desenharRota(){
   const [,r='',a,b]=location.hash.split('/');
   document.onselectionchange=null;
-  await Crono.parar(); clearInterval(relogio); Caneta.sair(); if(r!=='q') Caneta.esquecer(); window.sairLeitor&&sairLeitor(); document.querySelectorAll('dialog').forEach(d=>d.remove());
+  await Crono.parar(); clearInterval(relogio); Caneta.sair(); CanetaResumo.sair(); if(r!=='q'){ Caneta.esquecer(); CanetaResumo.esquecer(); } window.sairLeitor&&sairLeitor(); document.querySelectorAll('dialog').forEach(d=>d.remove());
   await carregar();
   const titulos={'':'Moisés Estuda',flashcards:'Flashcards',baralho:'Baralho',estudar:'Estudar cartões',exportarf:'Exportar para flashcards',simulado:'Simulado',resultado:'Resultado',leis:'Lei seca',lei:'Lei seca',busca:'Busca',favoritos:'Favoritos',registrar:'Registrar estudo',revisoes:'Revisões',hoje:'Hoje',pdfs:'Leitor de PDF',pdf:'Leitor de PDF',acompanhar:'Acompanhamento',cadernos:'Cadernos',c:'Caderno',q:'Questão',novo:'Caderno personalizado',exportar:'Exportar assunto',resumos:'Resumos',importar:'Importar',backup:'Backup',ajuda:'Ajuda'};
   document.getElementById('titulo').textContent=titulos[r]??'Moisés Estuda';

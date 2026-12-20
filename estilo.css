@@ -5,6 +5,9 @@ html[data-tema=escuro]{--fundo:#121411;--cartao:#1c201b;--texto:#e6e9e3;--suave:
 html{font-size:var(--fonte)}
 body{margin:0;background:var(--fundo);color:var(--texto);font-family:system-ui,sans-serif;line-height:1.5}
 [hidden]{display:none!important}
+/* Marca d'água: o desenho do ícone, bem apagado, atrás de tudo */
+body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:url(fundo.png) center 40%/min(92vw,720px) no-repeat;opacity:.22}
+html[data-tema=escuro] body::before{opacity:.12}
 #topo{position:sticky;top:0;z-index:30;display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--cartao);border-bottom:1px solid var(--borda)}
 #titulo{flex:1;margin:0;font-size:1.05rem;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 main{max-width:980px;margin:0 auto;padding:14px 14px 120px}
@@ -22,7 +25,7 @@ input[type=checkbox]{min-height:0;width:22px;height:22px}
 label.op{display:flex;gap:10px;align-items:center;padding:6px 0}
 .linha{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
 .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
-.cartao{display:block;background:var(--cartao);border:1px solid var(--borda);border-radius:14px;padding:14px;margin:8px 0;color:var(--texto);text-decoration:none}
+.cartao{display:block;background:color-mix(in srgb,var(--cartao) 84%,transparent);border:1px solid var(--borda);border-radius:14px;padding:14px;margin:8px 0;color:var(--texto);text-decoration:none}
 .grade .cartao{margin:0}
 .suave{color:var(--suave);font-size:.88rem}
 .grande{font-size:2rem;font-weight:700;color:var(--cor)}
