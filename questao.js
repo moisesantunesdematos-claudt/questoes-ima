@@ -123,8 +123,8 @@ function remissao(r){
 }
 /* Texto do resumo, com toque nas citações a outras questões */
 function corpoResumo(r){
-  const box=el(`<div>${md(r.texto).replace(/(quest[ãa]o\s+)(\d+)|\[([A-Za-z0-9][\w-]{2,})\]/gi,(tudo,pre,n,id)=>{
-    const alvo=n?r.refs?.[+n]:id; return alvo&&D.r.has(alvo)&&alvo!==r.qid?`<a href="#" data-ref="${esc(alvo)}">${tudo}</a>`:tudo; })}</div>`);
+  const box=el(`<div>${md(r.texto).replace(/(quest[ãa]o\s+)(\d+)|\[([A-Za-z0-9][\w-]{2,})\]|\b(Q\d{5,})\b/gi,(tudo,pre,n,id,cod)=>{
+    const alvo=n?r.refs?.[+n]:(id||cod); return alvo&&D.r.has(alvo)&&alvo!==r.qid?`<a href="#" data-ref="${esc(alvo)}">${tudo}</a>`:tudo; })}</div>`);
   box.querySelectorAll('[data-ref]').forEach(a=>a.onclick=e=>{ e.preventDefault(); abrirResumo(a.dataset.ref); });
   return box;
 }

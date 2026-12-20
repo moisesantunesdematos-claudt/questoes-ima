@@ -87,7 +87,7 @@ function criarCaneta(){
     cv.setPointerCapture(e.pointerId);
     const p=ponto(e);
     atual= S.ferr==='forma' ? {f:'forma',k:S.formaK,cor:S.corForma,w:larguras.forma,id:e.pointerId,a:p,b:p}
-                            : {f:S.ferr,w:larguras[chaveL(S.ferr)],id:e.pointerId,p:[p]};
+                            : {f:S.ferr,w:larguras[chaveL(S.ferr)],id:e.pointerId,p:[p],ini:[e.clientX,e.clientY,Date.now()]};
     desenhar(); e.preventDefault();
   }
   function mover(e){
@@ -100,11 +100,17 @@ function criarCaneta(){
     else for(const ev of (e.getCoalescedEvents?.().length?e.getCoalescedEvents():[e])) atual.p.push(ponto(ev));
     desenhar(); e.preventDefault();
   }
+  function linkEmBaixo(e){
+    cv.style.pointerEvents='none'; const alvo=document.elementFromPoint(e.clientX,e.clientY); cv.style.pointerEvents='';
+    const a=alvo?.closest?.('a[data-ref]'); if(a){ a.click(); return true; } return false;
+  }
   function soltar(e){
     toques.delete(e.pointerId);
     if(e.pointerType==='pen'){ penAbaixada=false; penFim=Date.now(); }
     if(atual&&atual.id===e.pointerId){
       const t=atual; atual=null;
+      // toque curto sobre um link (ex.: "ver Q123456") abre o link, em vez de desenhar um pontinho
+      if(t.ini && Math.hypot(e.clientX-t.ini[0],e.clientY-t.ini[1])<8 && Date.now()-t.ini[2]<500 && linkEmBaixo(e)){ desenhar(); return; }
       if(!(t.f==='forma' && Math.hypot(t.b[0]-t.a[0],t.b[1]-t.a[1])<4)) tracos.push(t);
       desenhar();
     }
