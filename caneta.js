@@ -1,9 +1,10 @@
-/* ===== Modo caneta: desenha sobre a questão (caneta, marca-texto, formas, borracha). Nada é salvo. =====
+/* ===== Modo caneta: desenha sobre a questão (caneta, marca-texto, borracha). Nada é salvo em disco: some ao sair dos cadernos. =====
    Funciona com dedo, caneta capacitiva simples e caneta Xiaomi. */
 const Caneta = (()=>{
   let area, cv, cx, barra, obs, ligada=false, ferr='preto', tracos=[], atual=null, viuPen=false;
   let toques=new Map(), penAbaixada=false, penFim=0, modo='auto', larg=0, jan=0;
   let formaK='rect', corForma='vermelho', ultPen='preto';
+  const guardadas=new Map(); let chave=null;   // anotações de cada questão, enquanto estiver nos cadernos
   const larguras={pen:2.6,marc:20,forma:2.6,borracha:26};
   const CORES={preto:'#111',vermelho:'#d32f2f',azul:'#1565c0',amarelo:'#ffd600',verde:'#00c853'};
   const ehMarc=f=>f==='amarelo'||f==='verde';
@@ -90,8 +91,6 @@ const Caneta = (()=>{
       .forEach(([i,f,r])=>b(i,()=>{ if(ferr==='forma') corForma=f; else{ ferr=f; ultPen=f; } montarBarra(); },ferr==='forma'?corForma===f:ferr===f,r));
     b('🧽',()=>{ferr='borracha';montarBarra();},ferr==='borracha','Borracha');
     b('🖊',()=>{ferr=ultPen;montarBarra();},ferr!=='forma'&&ferr!=='borracha','Voltar à caneta');
-    [['▭','rect','Retângulo'],['◯','ell','Elipse'],['╱','lin','Linha'],['➚','seta','Seta']]
-      .forEach(([i,k,r])=>b(i,()=>{ ferr='forma'; formaK=k; montarBarra(); },ferr==='forma'&&formaK===k,r));
     b('↶',()=>{ tracos.pop(); atual=null; desenhar(); },false,'Desfazer o último traço');
     b('🗑️',()=>{tracos=[];atual=null;desenhar();},false,'Limpar tudo');
     const lb=document.createElement('label'); lb.className='slidCaneta'; const k=chaveL(ferr);
@@ -100,20 +99,21 @@ const Caneta = (()=>{
     barra.append(lb);
     b('👆 '+ROTULO_MODO[modo],()=>{ modo=modo==='auto'?'simples':modo==='simples'?'xiaomi':'auto'; try{ gravar('config',{chave:'caneta',valor:modo}); }catch{} montarBarra(); },false,'Tipo de caneta: toque para trocar');
   }
-  function sair(){ barra?.remove(); obs?.disconnect(); removeEventListener('resize',redim); barra=cv=cx=area=null; tracos=[]; atual=null; ligada=false; toques.clear(); penAbaixada=false; }
+  function sair(){ if(chave&&cv) guardadas.set(chave,{tracos:tracos.slice(),larg}); chave=null; barra?.remove(); obs?.disconnect(); removeEventListener('resize',redim); barra=cv=cx=area=null; tracos=[]; atual=null; ligada=false; toques.clear(); penAbaixada=false; }
   // altura muda quando a barra do Chrome aparece/some: só limpa se a LARGURA mudar
   function redim(){ if(innerWidth!==jan){ jan=innerWidth; limpar(); } }
   function limpar(){ if(!area) return; tracos=[]; atual=null; medir(); }
-  function iniciar(el,modoCfg){
-    sair(); area=el; modo=modoCfg||'auto'; jan=innerWidth;
+  function iniciar(el,modoCfg,id){
+    sair(); area=el; modo=modoCfg||'auto'; jan=innerWidth; chave=id||null;
     cv=document.createElement('canvas'); area.append(cv);
     cv.addEventListener('pointerdown',baixar); cv.addEventListener('pointermove',mover);
     cv.addEventListener('pointerup',soltar); cv.addEventListener('pointercancel',soltar);
     barra=document.createElement('div'); barra.id='barraCaneta'; document.body.append(barra);
     medir(); montarBarra();
-    obs=new ResizeObserver(()=>{ if(area && (area.clientWidth!==larg || Math.abs(area.clientHeight-parseFloat(cv.style.height))>2)) limpar(); });
+    const g=chave&&guardadas.get(chave); if(g&&g.larg===larg){ tracos=g.tracos.slice(); desenhar(); }
+    obs=new ResizeObserver(()=>{ if(!area) return; if(area.clientWidth!==larg) limpar(); else if(Math.abs(area.clientHeight-parseFloat(cv.style.height))>2) medir(); });
     obs.observe(area);
     addEventListener('resize',redim);
   }
-  return {iniciar,sair,limpar};
+  return {iniciar,sair,limpar,esquecer:()=>guardadas.clear()};
 })();

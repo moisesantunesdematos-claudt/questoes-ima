@@ -257,5 +257,5 @@ async function telaQuestao(cid,idx){
   };
   await Crono.iniciar(cid,q.assunto,s=>{ const t=document.getElementById('tempo'); if(t) t.textContent=formatarTempo(s); });
   $('#pausa').onclick=()=>{ Crono.pausado=!Crono.pausado; Crono.salvar(); $('#pausa').textContent=Crono.pausado?'▶ Continuar':'⏸ Pausar'; };
-  Caneta.iniciar($('#area'),(await pegar('config','caneta'))?.valor);
+  Caneta.iniciar($('#area'),(await pegar('config','caneta'))?.valor,q.id);
 }
