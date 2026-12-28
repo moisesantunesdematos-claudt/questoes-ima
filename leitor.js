@@ -2,12 +2,13 @@
 const PDF_BD='moises-estuda-pdfs';
 
 /* ----- Banco próprio dos PDFs (separado do banco de estudos; backups não carregam PDFs pesados) ----- */
-const pdfBD=()=>new Promise((ok,er)=>{
-  if(pdfBD.p) return ok(pdfBD.p);
-  const r=indexedDB.open(PDF_BD,1);
-  r.onupgradeneeded=()=>{ for(const n of ['arquivos','dados','notas']) if(!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n,{keyPath:'id'}); };
-  r.onsuccess=()=>{ pdfBD.p=r.result; ok(r.result); }; r.onerror=()=>er(r.error);
-});
+const pdfBD=()=>pdfBD.p||(pdfBD.p=new Promise((ok,er)=>{
+  let preso; const r=indexedDB.open(PDF_BD,2);   // v2: só CRIA as tabelas dos áudios; as antigas não são tocadas
+  r.onupgradeneeded=()=>{ for(const n of ['arquivos','dados','notas','audios','audiodados','audioestado']) if(!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n,{keyPath:'id'}); };
+  r.onblocked=()=>{ const m=()=>avisar('Feche as outras abas ou janelas deste app para terminar a atualização. Nada foi perdido.'); m(); preso=setInterval(m,3000); };
+  r.onsuccess=()=>{ clearInterval(preso); const b=r.result; b.onversionchange=()=>{ b.close(); pdfBD.p=null; }; b.onclose=()=>{ pdfBD.p=null; }; ok(b); };
+  r.onerror=()=>{ clearInterval(preso); pdfBD.p=null; er(r.error); };
+}));
 const pdfOp=async(n,modo,f)=>{ const b=await pdfBD(); return new Promise((ok,er)=>{ const t=b.transaction(n,modo), q=f(t.objectStore(n)); t.oncomplete=()=>ok(q&&q.result); t.onerror=t.onabort=()=>er(t.error); }); };
 const pdfTodos=n=>pdfOp(n,'readonly',s=>s.getAll());
 const pdfPegar=(n,k)=>pdfOp(n,'readonly',s=>s.get(k));
@@ -34,9 +35,9 @@ async function telaPdfs(){
   tela().innerHTML=`<div class="cartao"><b>📄 Leitor e editor de PDF</b>
       <div class="suave">Os PDFs e as anotações ficam só neste aparelho. O tempo de leitura vai para o assunto que você escolher.</div>
       <div class="linha"><button class="pri" id="novo">➕ Abrir um PDF</button></div></div>
-    ${lista.map(p=>`<div class="cartao"><b>${esc(p.nome)}</b>
+    ${lista.map(p=>`<div class="cartao"><b>${p.audio?'🎧 ':''}${esc(p.nome)}</b>
       <div class="suave">${esc(nomeCurto(p.assunto))} · ${tamanhoLegivel(p.tam||0)} · ${dur(tempoDe(p.id))} de leitura${p.pag>1?` · parou na pág. ${p.pag}`:''}</div>
-      <div class="linha"><a class="btn pri" href="#/pdf/${p.id}">📖 Abrir</a><button data-ex="${p.id}">📤 Exportar com anotações</button><button data-ed="${p.id}">✏️ Nome e assunto</button><button class="perigo" data-ap="${p.id}">Apagar</button></div></div>`).join('')||'<p class="suave">Nenhum PDF ainda.</p>'}`;
+      <div class="linha"><a class="btn pri" href="#/pdf/${p.id}">📖 Abrir</a><button data-ex="${p.id}">📤 Exportar com anotações</button><button data-au="${p.id}">🎧 ${p.audio?'Trocar áudio':'Áudio'}</button><button data-ed="${p.id}">✏️ Nome e assunto</button><button class="perigo" data-ap="${p.id}">Apagar</button></div></div>`).join('')||'<p class="suave">Nenhum PDF ainda.</p>'}`;
   const $=s=>tela().querySelector(s);
   $('#novo').onclick=()=>{
     const d=janela(`<h3>Abrir PDF</h3><label>Arquivo<br><input type="file" accept="application/pdf,.pdf" data-f></label>
@@ -66,6 +67,7 @@ async function telaPdfs(){
     for(const n of ['arquivos','dados','notas']) await pdfApagar(n,b.dataset.ap);
     telaPdfs();
   });
+  await Som.naLista(tela(),telaPdfs);
 }
 
 /* ===== Geometria e desenho das anotações (tudo em pontos do PDF; y para baixo) ===== */
@@ -147,7 +149,7 @@ window.sairLeitor=()=>{
   pdfGravar('arquivos',e.meta); e.io?.disconnect(); e.ro?.disconnect();
   document.removeEventListener('selectionchange',e.aoSelecionar); removeEventListener('resize',e.aoRedim); document.removeEventListener('visibilitychange',e.aoOculto); screen.orientation?.removeEventListener?.('change',e.aoRedim);
   document.body.classList.remove('lendo');
-  e.doc?.destroy?.(); tela().classList.remove('largo');
+  e.doc?.destroy?.(); tela().classList.remove('largo'); Som.aoSairPdf();
 };
 
 async function telaPdf(id){
@@ -169,9 +171,9 @@ async function telaPdf(id){
   document.body.classList.add('lendo');   // esconde o topo do app: os botões dele ficam em "Mais"
   tela().innerHTML=`<div class="leitor" id="leitor">
     <div class="lbarra" id="lb"></div>
-    <div class="lcol"><div id="mais" hidden></div><div id="parea"><div id="paginas"></div></div></div>
+    <div class="lcol"><div id="faixa"></div><div id="mais" hidden></div><div id="parea"><div id="paginas"></div></div></div>
     <div id="balao" hidden><div class="linha" id="opcs"></div></div>
-    <div id="bola" hidden><button id="bolaAbrir" title="Mostrar a barra" aria-label="Mostrar a barra">☰</button></div></div>`;
+    <div id="bola" hidden><button id="bolaSom" data-s="play" aria-label="Tocar" hidden>▶</button><button id="bolaAbrir" title="Mostrar a barra" aria-label="Mostrar a barra">☰</button></div></div>`;
   const $=s=>tela().querySelector(s), area=$('#parea'), cont=$('#paginas');
   E.area=area; E.cont=cont;
   const deitado=()=>screen.width>screen.height;   // o teclado virtual não muda isto
@@ -300,7 +302,7 @@ async function telaPdf(id){
     ligarItens(lb); $('#pnum').onchange=e=>irPara(+e.target.value);
     $('#bmais').onclick=()=>{ balao(false); const abrir=$('#mais').hidden; if(!abrir&&E.cfg.barra.presa){ E.cfg.barra.presa=false; salvarCfg(); } abrirMais(abrir); };
     $('#bcheia').onclick=()=>telaCheia(true);
-    montarMais(vis); atualizarBotoes(); mostrarPausa();
+    montarMais(vis); atualizarBotoes(); mostrarPausa(); Som.encaixar();
   };
   const montarMais=vis=>{
     const m=$('#mais'), fora=l=>l.filter(k=>!vis.includes(k)).map(k=>htmlItem(k,true)).join(''), b=E.cfg.barra;
@@ -532,11 +534,11 @@ async function telaPdf(id){
   addEventListener('resize',E.aoRedim); screen.orientation?.addEventListener?.('change',E.aoRedim);
   E.aoOculto=()=>{ if(document.hidden&&E){ if(E.sujo){ E.sujo=false; pdfGravar('notas',E.notas); } pdfGravar('arquivos',E.meta); } };
   document.addEventListener('visibilitychange',E.aoOculto);
-  E.ro=new ResizeObserver(ajustarAltura); E.ro.observe($('#lb')); E.ro.observe($('#mais'));
+  E.ro=new ResizeObserver(ajustarAltura); E.ro.observe($('#lb')); E.ro.observe($('#mais')); E.ro.observe($('#faixa'));
 
   E.deitAnt=deitado(); $('#leitor').classList.toggle('lateral',naLateral()); montarBarra(); montarOpcs(); abrirMais(E.cfg.barra.presa); E.largAnt=larguraUtil(); dimensionar();
   if(E.meta.pag>1) setTimeout(()=>E&&irPara(E.meta.pag),50);
-  await iniciarTempo();
+  await Promise.all([iniciarTempo(),Som.aoAbrirPdf(E.meta)]);
 }
 
 /* ===== Exportar PDF com as anotações ===== */

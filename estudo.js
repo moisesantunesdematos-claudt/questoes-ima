@@ -14,7 +14,7 @@ const inicioSemana=s=>somarDias(s,-((dataDe(s).getDay()+6)%7));   // semana come
 const dur=s=>formatarTempo(Math.round(s));   // horas, minutos e segundos
 const pct=(a,t)=>t?Math.round(a*100/t):null;
 const nomeCurto=a=>ASSUNTOS[a]?.nome||'Sem assunto';
-const atividadeDe=c=>c==='simulado'?'simulado':c==='cards'?'flashcards':c.startsWith('lei-')?'lei seca':c.startsWith('pdf-')?'leitura de apostila':'exercícios';
+const atividadeDe=c=>c==='simulado'?'simulado':c==='cards'?'flashcards':c.startsWith('lei-')?'lei seca':c.startsWith('pdf-')?'leitura de apostila':c.startsWith('audio-')?'conversa em áudio':'exercícios';
 
 /* ----- Números de um período ----- */
 function resumoPeriodo(de,ate){

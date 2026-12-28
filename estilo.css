@@ -93,7 +93,6 @@ main.largo{max-width:none;padding:0 4px 4px}
 .lbarra button,.lbarra .btn{flex:none;position:relative;min-width:46px;width:46px;height:44px;min-height:44px;padding:0;font-size:21px;line-height:1}
 .leitor button.sel{outline:3px solid var(--cor);outline-offset:-1px}
 .leitor .corferr{position:absolute;left:9px;right:9px;bottom:3px;height:5px;border-radius:3px;border:1px solid #0005}
-#slotaudio:empty{display:none}
 .lpag{display:flex;align-items:center;gap:3px;margin-left:auto;flex:none;white-space:nowrap}
 .lpag input{width:58px;height:44px;min-height:44px;padding:4px;text-align:center;font-size:16px;appearance:textfield;-moz-appearance:textfield}
 .lpag input::-webkit-inner-spin-button{display:none}
@@ -137,3 +136,40 @@ main.largo{max-width:none;padding:0 4px 4px}
 .desenhando .pg svg.anot{pointer-events:auto;touch-action:none}
 .desenhando .pg .textLayer{pointer-events:none;user-select:none}
 .slidCaneta{display:inline-flex;gap:6px;align-items:center;padding:0 6px}.slidCaneta input{width:120px}
+
+/* ===== Conversa em áudio ===== */
+#slotaudio{display:flex;flex:1 1 300px;min-width:0}
+.som{display:flex;align-items:center;gap:4px;flex:1;min-width:0;font-size:15px}
+.som.vazia{flex:none}.som.vazia>:not([aria-label="Conversa em áudio"]){display:none}
+.som button{flex:none;min-width:46px;width:46px;height:44px;min-height:44px;padding:0;font-size:19px}
+.som .ssalto{font-size:14px;font-weight:600}
+.som .splay{width:58px;background:var(--cor);color:var(--cor-txt);border-color:var(--cor);font-size:21px}
+.smeio{flex:1 1 120px;min-width:90px;height:44px;position:relative;touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none;margin:0 9px}
+.stit{position:absolute;left:0;right:0;top:1px;font-size:12.5px;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:underline dotted}
+.strilho{position:absolute;left:0;right:0;bottom:10px;height:6px;border-radius:4px;background:var(--borda)}
+.strilho i{position:absolute;left:0;top:0;bottom:0;background:var(--cor);border-radius:4px}
+.strilho b{position:absolute;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:var(--cor);border:2px solid var(--cartao);box-shadow:0 1px 4px #0006}
+.stempo{font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#balaosom{position:fixed;z-index:60;background:var(--texto);color:var(--fundo);padding:7px 12px;border-radius:10px;font-size:14px;max-width:80vw;pointer-events:none}
+#voltasom{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:45;background:var(--cor);color:var(--cor-txt);font-size:15px;box-shadow:0 3px 12px #0007}
+#minisom{position:fixed;left:10px;bottom:10px;z-index:41;display:flex;gap:6px;align-items:center;max-width:min(92vw,520px);background:var(--cartao);border:1px solid var(--cor);border-radius:14px;padding:5px;box-shadow:0 3px 12px #0006;font-size:15px}
+#minisom .mtit{flex:1;min-width:0;min-height:44px;line-height:44px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#minisom .splay{background:var(--cor);color:var(--cor-txt)}
+.commini #barraCaneta,.commini .flutua{bottom:74px}.commini #aviso{bottom:150px}
+#painelsom{position:fixed;right:6px;top:64px;bottom:6px;width:min(420px,calc(100vw - 12px));z-index:37;display:flex;flex-direction:column;background:var(--cartao);border:1px solid var(--cor);border-radius:14px;box-shadow:0 6px 22px #0008;padding:8px 12px;font-size:15px}
+#painelsom .linha{margin:4px 0;gap:6px}
+#painelsom button,#painelsom select{min-height:44px;padding:4px 10px}
+#painelsom .pnome{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#painelsom .pctl .splay{background:var(--cor);color:var(--cor-txt);min-width:62px;font-size:20px}
+.pcorpo{flex:1;min-height:0;overflow:auto;position:relative;overscroll-behavior:contain}
+.pcorpo .fala{display:block;width:100%;text-align:left;border:none;background:none;border-radius:8px;line-height:1.45;margin:1px 0;content-visibility:auto;contain-intrinsic-size:auto 60px}
+.pcorpo .fb b{color:var(--al)}.pcorpo .fa b{color:var(--cor)}
+.pcorpo .fpausa{color:var(--suave)}
+.pcorpo .agora{background:var(--okf);box-shadow:inset 4px 0 0 var(--cor)}
+.pcorpo .mk{flex-wrap:nowrap}
+#faixa .som{padding:4px 2px}
+.leitor.lateral #slotaudio{flex:none}
+.leitor.cheia #faixa{display:none}
+@media(orientation:portrait){#painelsom{top:auto;left:6px;width:auto;height:52vh}}
+@media(max-width:999px){.leitor:not(.lateral).comsom .lbarra{flex-wrap:wrap}.leitor:not(.lateral).comsom #slotaudio{order:9;flex:1 0 100%}}
+@media(max-width:480px){.stempo{display:none}}
