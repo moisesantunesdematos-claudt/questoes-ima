@@ -83,18 +83,49 @@ details summary{cursor:pointer;min-height:32px}
 pre{white-space:pre-wrap}
 
 /* ===== Leitor e editor de PDF ===== */
-main.largo{max-width:none;padding:6px 6px 8px}
-.leitor{display:flex;flex-direction:column;gap:4px}
-.lbarra{display:flex;flex-direction:column;gap:4px;background:var(--fundo)}
-.lbarra .linha{gap:6px;flex-wrap:wrap;align-items:center}
-.lbarra button{padding:6px 10px;min-height:42px}
-.lbarra button.sel{outline:3px solid var(--cor)}
-.lbarra .paleta{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}
-.lbarra button.cor{width:36px;height:36px;min-height:0;padding:0;border-radius:50%;border:2px solid var(--borda)}
-.lbarra button.cor.sel{outline:3px solid var(--cor)}
-.lbarra .corlivre{width:40px;height:36px;padding:0;border:none;background:none}
-.lbarra .slid{display:inline-flex;gap:6px;align-items:center}
-.lbarra .slid input{width:150px}
+body.lendo #topo{display:none}
+main.largo{max-width:none;padding:0 4px 4px}
+.leitor{display:flex;flex-direction:column}
+.lcol{position:relative;flex:1;min-width:0}
+.lbarra{display:flex;gap:4px;align-items:center;padding:4px 0;font-size:16px}
+.lbarra .lferrs{display:flex;gap:4px;flex:0 1 auto;min-width:0;overflow:auto;padding:3px;scrollbar-width:none}
+.lbarra .lferrs::-webkit-scrollbar{display:none}
+.lbarra button,.lbarra .btn{flex:none;position:relative;min-width:46px;width:46px;height:44px;min-height:44px;padding:0;font-size:21px;line-height:1}
+.leitor button.sel{outline:3px solid var(--cor);outline-offset:-1px}
+.leitor .corferr{position:absolute;left:9px;right:9px;bottom:3px;height:5px;border-radius:3px;border:1px solid #0005}
+#slotaudio:empty{display:none}
+.lpag{display:flex;align-items:center;gap:3px;margin-left:auto;flex:none;white-space:nowrap}
+.lpag input{width:58px;height:44px;min-height:44px;padding:4px;text-align:center;font-size:16px;appearance:textfield;-moz-appearance:textfield}
+.lpag input::-webkit-inner-spin-button{display:none}
+#bmais{flex-direction:column;gap:0;width:56px;font-size:20px}
+#bmais small{font-size:11px;line-height:1}
+#bmais.pausado::after{content:'⏸';position:absolute;right:1px;top:1px;font-size:11px}
+#mais{position:absolute;left:0;right:0;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:8px 18px;padding:8px 12px 12px;max-height:72vh;overflow:auto;background:var(--cartao);border:1px solid var(--borda);border-radius:12px;box-shadow:0 6px 18px #0005;font-size:15px}
+#mais.presa{position:static;box-shadow:none;margin-bottom:4px;max-height:40vh}
+.lgrupo small{display:block;color:var(--suave);font-size:12px;margin-bottom:2px}
+.lgrupo>div{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#mais button,#mais .btn{position:relative;font-size:15px;padding:4px 11px;min-width:44px;min-height:44px}
+#mais .simb{font-size:18px}
+#mais .lval{display:inline-flex;gap:5px;align-items:center;min-height:44px;padding:0 4px}
+#balao{position:fixed;z-index:35;max-width:min(94vw,600px);background:var(--cartao);border:1px solid var(--borda);border-radius:14px;box-shadow:0 6px 18px #0006;padding:4px 12px;font-size:15px}
+#balao .linha{margin:4px 0}
+#balao button{min-height:44px;min-width:44px}
+#balao .nomeferr{flex-basis:100%;font-size:13px;color:var(--suave)}
+#balao .paleta{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}
+#balao button.cor{width:44px;height:44px;padding:0;border-radius:50%;border:2px solid var(--borda)}
+#balao .corlivre{width:46px;height:44px;padding:0;border:none;background:none}
+#balao .slid{display:inline-flex;gap:6px;align-items:center}
+#balao .slid input{width:180px}
+#bola{position:fixed;z-index:36;touch-action:none;display:flex;gap:2px;border-radius:99px;background:var(--cartao);border:2px solid var(--cor);box-shadow:0 3px 12px #0007;opacity:.88}
+#bola button{width:52px;height:52px;min-height:52px;padding:0;border:none;border-radius:50%;background:none;font-size:22px;touch-action:none}
+.leitor.cheia .lbarra,.leitor.cheia #mais{display:none}
+.leitor.lateral{flex-direction:row}
+.leitor.lateral .lbarra{flex-direction:column;width:60px;height:calc(100vh - 4px);height:calc(100dvh - 4px);padding:4px 6px 4px 2px}
+.leitor.lateral .lferrs{flex-direction:column}
+.leitor.lateral .lpag{flex-direction:column;gap:0;margin:auto 0 0;font-size:13px}
+.leitor.lateral .lpag input{width:50px}
+.leitor.lateral #bmais{width:50px}
+@media(max-width:599px){#bvoltar,#bcheia{display:none}}
 #parea{overflow:auto;background:#6b6f69;border-radius:8px;position:relative}
 #paginas{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px;width:max-content;min-width:100%}
 .pg{position:relative;background:#fff;box-shadow:0 1px 6px #0007;flex:none}
@@ -105,8 +136,4 @@ main.largo{max-width:none;padding:6px 6px 8px}
 .pg svg.anot{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
 .desenhando .pg svg.anot{pointer-events:auto;touch-action:none}
 .desenhando .pg .textLayer{pointer-events:none;user-select:none}
-.lbarra button.ferr{font-size:1.25em;padding:4px 12px}
-.lbarra .nomeferr{font-size:.85em;color:var(--suave)}
-.lbarra button{min-height:40px}
-#opcs{min-height:50px}
 .slidCaneta{display:inline-flex;gap:6px;align-items:center;padding:0 6px}.slidCaneta input{width:120px}
