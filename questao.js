@@ -54,8 +54,13 @@ async function marcar(qid,dados){
 const postoBanca = b => { const i=BANCAS.indexOf(norm(b).toUpperCase().split(' ')[0]); return i<0?BANCAS.length:i; };
 const comparar = (a,b) => { const x=D.q.get(a.qid),y=D.q.get(b.qid);
   return postoBanca(x.banca)-postoBanca(y.banca) || (y.ano||0)-(x.ano||0) || a.lote-b.lote || a.ordem-b.ordem; };
+/* Erros que ainda valem: último resultado errado e não respondido hoje (todos, ou só de um assunto) */
+function idsDosErros(assunto){
+  return [...D.q.keys()].filter(i=>(!assunto||D.q.get(i).assunto===assunto)&&errada(i)&&!deHoje(D.ultima.get(i))).map(qid=>({qid,lote:1,ordem:0})).sort(comparar).map(x=>x.qid);
+}
 function idsDoCaderno(id){
-  if(id==='erros') return [...D.q.keys()].filter(i=>errada(i)&&!deHoje(D.ultima.get(i))).map(qid=>({qid,lote:1,ordem:0})).sort(comparar).map(x=>x.qid);
+  if(id==='erros') return idsDosErros();
+  if(id.startsWith('e-')) return idsDosErros(id.slice(2));
   if(id.startsWith('uma-')) return D.q.has(id.slice(4))?[id.slice(4)]:[];
   if(id.startsWith('a-')) return idsDoAssunto(id.slice(2));
   const c=D.c.get(id); if(!c) return [];
@@ -70,7 +75,7 @@ function idsDoAssunto(a){
     .forEach((c,n)=>c.itens.forEach(i=>{ if(!pos.has(i.qid)) pos.set(i.qid,{lote:n*1000+i.lote,ordem:i.ordem}); }));
   return [...D.q.values()].filter(q=>q.assunto===a).map(q=>({qid:q.id,...(pos.get(q.id)||{lote:1e9,ordem:0})})).sort(comparar).map(x=>x.qid);
 }
-const nomeDoCaderno = id => id.startsWith('a-')?nomeAssunto(id.slice(2)): id==='erros'?'Caderno de erros': id.startsWith('uma-')?'Questão avulsa': D.c.get(id)?.nome||'Caderno';
+const nomeDoCaderno = id => id.startsWith('a-')?nomeAssunto(id.slice(2)): id.startsWith('e-')?'Erros · '+nomeAssunto(id.slice(2)): id==='erros'?'Caderno de erros': id.startsWith('uma-')?'Questão avulsa': D.c.get(id)?.nome||'Caderno';
 
 /* ----- Cronômetro (por caderno; o tempo vai para o assunto da questão) ----- */
 function formatarTempo(s){
@@ -220,6 +225,7 @@ async function telaQuestao(cid,idx){
     resposta={qid:q.id,letra:escolha,chute,data:Date.now(),caderno:cid};
     resposta.n=await gravar('respostas',resposta); D.a.push(resposta); D.ultima.set(q.id,resposta);
     await marcar(q.id,{chute});
+    const feitas=await verificarContagens(); if(feitas.length) avisar(feitas.join(' '));
     mostrarResposta();
   };
   if(deHoje(ant)){

@@ -35,6 +35,9 @@ const NOMES_BANCA=['FURB','FEPESE','Fundatec','demais'];
 const porBanca=ids=>{ const n=[0,0,0,0]; ids.forEach(i=>n[postoBanca(D.q.get(i).banca)]++); return n.map((v,i)=>v?`${NOMES_BANCA[i]} ${v}`:'').filter(Boolean).join(' · '); };
 function telaCadernos(){
   let h='<div class="linha"><a class="btn pri" href="#/novo">➕ Caderno personalizado</a><a class="btn" href="#/exportar">📤 Exportar assunto para resumir</a></div>';
+  const comErros=[];
+  for(const [,,lista] of MATERIAS) for(const [c,n] of lista){ const ids=idsDosErros(c); if(ids.length) comErros.push([c,n,ids]); }
+  if(comErros.length) h+='<h2>❌ Cadernos de erros</h2>'+link('#/c/erros','Todos os erros',`${idsDosErros().length} para refazer`)+comErros.map(([c,n,ids])=>link('#/c/e-'+c,esc('Erros · '+n),`${ids.length} para refazer`)).join('');
   for(const [materia,,lista] of MATERIAS){
     const itens=lista.map(([c,n])=>[c,n,idsDoAssunto(c)]).filter(x=>x[2].length);
     if(itens.length) h+=`<h2>${materia}</h2>`+itens.map(([c,n,ids])=>link('#/c/a-'+c,esc(n),`${progresso(ids)}<br>${porBanca(ids)}`)).join('');

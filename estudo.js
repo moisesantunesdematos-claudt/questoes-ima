@@ -57,8 +57,8 @@ async function agendar(assunto,base){
   for(const dias of l){ const v={assunto,base,dias,data:dataRevisao(base,dias),feitaEm:null}; v.n=await gravar('revisoes',v); D.revisoes.push(v); }
   return l.length;
 }
-async function concluirRevisao(v,quando,ex=0,ac=0){
-  v.feitaEm=quando; await gravar('revisoes',v);
+async function concluirRevisao(v,quando,ex=0,ac=0,origem='manual'){
+  v.feitaEm=quando; v.origem=origem; v.contando=false; await gravar('revisoes',v);
   if(!plano().encurtar) return '';
   // acerto do dia no assunto: questões do app + as informadas agora
   const dia=resumoPeriodo(quando,quando).ass.get(v.assunto)||{q:0,ac:0};
@@ -68,8 +68,43 @@ async function concluirRevisao(v,quando,ex=0,ac=0){
   if(!prox) return '';
   const nova=somarDias(quando,Math.max(1,Math.floor(prox.dias/2)));
   if(nova>=prox.data) return '';
+  if(!prox.antecipadaPor){ prox.dataAntes=prox.data; prox.antecipadaPor=v.n; }   // guarda a data original, para o Desfazer
   prox.data=nova; await gravar('revisoes',prox);
   return ` Acerto de ${p}%: próxima revisão antecipada para ${br(nova)}.`;
+}
+
+/* ----- Revisão contada pelas questões: 25 questões do assunto, a partir do dia em que a revisão foi programada ----- */
+const META_QUESTOES=25;
+const inicioDoDia=s=>new Date(s+'T00:00').getTime();
+function questoesDaRevisao(v){
+  if(!v.contando) return 0;
+  const ini=Math.max(inicioDoDia(v.data), v.zeradoEm||0), feitas=new Set();
+  for(const x of D.a){
+    if(x.data<ini || D.q.get(x.qid)?.assunto!==v.assunto) continue;
+    feitas.add(x.qid+'|'+hoje(new Date(x.data)));      // uma questão conta uma vez por dia
+  }
+  return feitas.size;
+}
+/* botão 📚 Questões: liga a contagem desta revisão */
+async function iniciarContagem(v){
+  if(v.contando) return;
+  v.contando=true; await gravar('revisoes',v);
+}
+/* chamada depois de cada resposta: conclui as revisões que chegaram às 25 questões */
+async function verificarContagens(){
+  const avisos=[];
+  for(const v of pendentes().filter(v=>v.contando && questoesDaRevisao(v)>=META_QUESTOES)){
+    const msg=await concluirRevisao(v,hoje(),0,0,'questoes');
+    avisos.push(`Revisão de ${nomeCurto(v.assunto)} contada: ${META_QUESTOES} questões feitas.`+msg);
+  }
+  return avisos;
+}
+/* Desfazer: a revisão volta a ficar pendente, a contagem recomeça do zero
+   e a próxima revisão volta para a data que tinha antes de ser antecipada */
+async function desfazerRevisao(v){
+  v.feitaEm=null; delete v.origem; v.contando=false; v.zeradoEm=Date.now(); await gravar('revisoes',v);
+  const prox=D.revisoes.find(x=>x.antecipadaPor===v.n && !x.feitaEm);
+  if(prox){ prox.data=prox.dataAntes; delete prox.antecipadaPor; delete prox.dataAntes; await gravar('revisoes',prox); }
 }
 
 /* ----- Ciclo e sugestão ----- */
@@ -217,14 +252,29 @@ async function telaRegistrar(sugerido,tipoPedido){
 
 /* ----- Revisões ----- */
 function telaRevisoes(){
-  const h=hoje(), pen=pendentes(), grupo=(tit,l,vazio)=>`<h2>${tit} (${l.length})</h2>`+(l.map(v=>`<div class="cartao"><b>${esc(nomeCurto(v.assunto))}</b>
+  const h=hoje(), pen=pendentes();
+  const card=v=>`<div class="cartao"><b>${esc(nomeCurto(v.assunto))}</b>
       <div class="suave">${esc(ASSUNTOS[v.assunto]?.materia||'')} · revisão de ${v.dias} dia(s) · ${br(v.data)}</div>
+      ${v.contando?`<div class="suave">Contagem: ${questoesDaRevisao(v)}/${META_QUESTOES} questões</div>`:''}
       <div class="linha"><button class="pri" data-ok="${v.n}">✔ Concluir</button><button data-re="${v.n}">📅 Reagendar</button>
-      ${[...D.q.values()].some(q=>q.assunto===v.assunto)?`<a class="btn" href="#/c/a-${v.assunto}">📚 Questões</a>`:''}<a class="btn" href="#/registrar/${v.assunto}">⏱</a></div></div>`).join('')||`<p class="suave">${vazio}</p>`);
+      ${[...D.q.values()].some(q=>q.assunto===v.assunto)?`<button data-cont="${v.n}">📚 Questões</button>`:''}<a class="btn" href="#/registrar/${v.assunto}">⏱</a></div></div>`;
+  const grupo=(tit,l,vazio)=>`<h2>${tit} (${l.length})</h2>`+(l.map(card).join('')||`<p class="suave">${vazio}</p>`);
+  const feitas=D.revisoes.filter(v=>v.feitaEm).sort((a,b)=>b.feitaEm.localeCompare(a.feitaEm)||b.n-a.n).slice(0,30);
   tela().innerHTML=grupo('Atrasadas',pen.filter(v=>v.data<h),'Nenhuma atrasada.')+grupo('Hoje',pen.filter(v=>v.data===h),'Nada para hoje.')+grupo('Próximas',pen.filter(v=>v.data>h),'Registre um estudo para agendar revisões.')+
+    `<h2>Concluídas recentemente (${feitas.length})</h2>`+(feitas.map(v=>`<div class="cartao"><b>${esc(nomeCurto(v.assunto))}</b>
+      <div class="suave">revisão de ${v.dias} dia(s) · feita em ${br(v.feitaEm)} · ${v.origem==='questoes'?'contada pelas questões':'marcada por você'}</div>
+      <div class="linha"><button data-undo="${v.n}">↩ Desfazer</button></div></div>`).join('')||'<p class="suave">Nenhuma revisão concluída ainda.</p>')+
     '<div class="linha"><a class="btn" href="#/acompanhar/plano">⚙️ Intervalos e dia fixo</a></div>';
   const achar=n=>D.revisoes.find(v=>v.n===+n);
   tela().querySelectorAll('[data-ok]').forEach(b=>b.onclick=async()=>{ b.disabled=true; const v=achar(b.dataset.ok); const msg=await concluirRevisao(v,h); avisar('Revisão concluída.'+msg); telaRevisoes(); });
+  tela().querySelectorAll('[data-cont]').forEach(b=>b.onclick=async()=>{
+    const v=achar(b.dataset.cont); await iniciarContagem(v);
+    const msgs=await verificarContagens();
+    if(msgs.length){ avisar(msgs.join(' ')); return telaRevisoes(); }
+    avisar(`Contagem iniciada: ${META_QUESTOES} questões de ${nomeCurto(v.assunto)}.`);
+    location.hash='#/c/a-'+v.assunto;
+  });
+  tela().querySelectorAll('[data-undo]').forEach(b=>b.onclick=async()=>{ b.disabled=true; const v=achar(b.dataset.undo); await desfazerRevisao(v); avisar('Revisão voltou a ficar pendente.'); telaRevisoes(); });
   tela().querySelectorAll('[data-re]').forEach(b=>b.onclick=()=>{
     const v=achar(b.dataset.re), d=janela(`<h3>Reagendar</h3><p>${esc(nomeCurto(v.assunto))}</p><input type="date" data-d value="${v.data<h?h:v.data}" min="${h}"><button class="pri" data-s>Salvar</button>`);
     d.querySelector('[data-s]').onclick=async()=>{ const x=d.querySelector('[data-d]').value; if(!x) return; v.data=x; await gravar('revisoes',v); d.close(); telaRevisoes(); };
